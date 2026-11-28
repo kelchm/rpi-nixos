@@ -31,7 +31,7 @@
     # speak the same contract version or they refuse each other, so this
     # moves only with the hub. A commit in the URL keeps lock maintenance from
     # moving it, and Dependabot isn't allowed to.
-    ritornel = { url = "github:ritornel/ritornel/f6132affa08c9ac6e5ee7945b1ca77529cc457c7"; flake = false; };
+    ritornel = { url = "github:ritornel/ritornel/bfd8f7f8bb491334ff50544c358a0f47e4715da4"; flake = false; };
     # The Rust that Ritornel's rust-toolchain.toml names, usually newer than
     # nixpkgs' rustc. Lock maintenance refreshes it; a pinned toolchain
     # version builds the same either way.
@@ -76,7 +76,7 @@
           # release version rather than a +dev.<sha> build.
           ritornel =
             let
-              tag = "v0.1.0";
+              tag = null;
             in
             {
               src = inputs.ritornel;
