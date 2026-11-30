@@ -182,17 +182,17 @@
     "ritornel": {
       "flake": false,
       "locked": {
-        "lastModified": 1795924543,
-        "narHash": "sha256-R/GJWlw5+M0158IRgT9fNgfuP9RqiQ3JVpCrbSQjQMA=",
+        "lastModified": 1796078876,
+        "narHash": "sha256-YHpGVA2soati5ADgeygE7jexbz9Q+Z1Ms1ElbqhkL5M=",
         "owner": "ritornel",
         "repo": "ritornel",
-        "rev": "5942ac819b69c99ed0a07dcc09df893d3878e01a",
+        "rev": "60290ba840543f3f682fb45f2595e03496176e8d",
         "type": "github"
       },
       "original": {
         "owner": "ritornel",
         "repo": "ritornel",
-        "rev": "5942ac819b69c99ed0a07dcc09df893d3878e01a",
+        "rev": "60290ba840543f3f682fb45f2595e03496176e8d",
         "type": "github"
       }
     },
