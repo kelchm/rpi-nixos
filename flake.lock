@@ -34,16 +34,16 @@
     "fluent-bit": {
       "flake": false,
       "locked": {
-        "lastModified": 1792554706,
-        "narHash": "sha256-L76MOMlT9xKGwtdnwtA1+lrLa50NnCqCvUdR12X1oao=",
+        "lastModified": 1795537365,
+        "narHash": "sha256-Fw/diZZ7lC3y6T5BKWtZ9+gweim6j8MpAQ/peAMJOZE=",
         "owner": "fluent",
         "repo": "fluent-bit",
-        "rev": "0039c4f0d1b530bedd8448df2fa4c301d58a5b91",
+        "rev": "d83ce705c6abae6526dfdeecbc736aa199eda339",
         "type": "github"
       },
       "original": {
         "owner": "fluent",
-        "ref": "v5.1.5",
+        "ref": "v5.2.1",
         "repo": "fluent-bit",
         "type": "github"
       }
