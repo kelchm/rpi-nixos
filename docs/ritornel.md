@@ -40,7 +40,7 @@ The server's log is written to the SD card, outside the journal, which stays in 
 
 The `ritornel` flake input is pinned to one commit. A satellite and its hub must share Ritornel's contract version, so move the pin only together with the hub: edit the commit in `flake.nix` and run `nix flake lock`. A commit in the URL keeps Renovate's lock maintenance from moving it, and Dependabot is not allowed to. `rust-overlay` is refreshed by lock maintenance, which leaves the pinned toolchain version unchanged.
 
-For a major-version cutover that collapses database migrations (such as `v0.1` to `v0.2`), the new server refuses the old data directory and does not start. Before the first `nixos-rebuild test`, stop playback and let pending listens drain while the old hub is still reachable, stop `ritornel.service`, move `/var/lib/ritornel` aside untouched (for example `/var/lib/ritornel-v0.1-archive`), activate the new generation so `ritornel.service` starts on an empty directory, and join the new hub with a fresh invite.
+For a major-version cutover that collapses database migrations (such as `v0.1` to `v0.2`), the new server refuses the old data directory and does not start. Before the first `nixos-rebuild test`, stop playback while the old hub is still reachable, confirm pending listens have drained (`ritornelctl ops runtime`, or `ritornelctl inspect runtime` on `v0.1`), stop `ritornel.service`, and move `/var/lib/ritornel` aside untouched (for example `/var/lib/ritornel-v0.1-archive`). Then activate the new generation with `nixos-rebuild test` so `ritornel.service` starts on an empty directory, mint a fresh invite on the hub, and join within ten minutes before persisting with `nixos-rebuild switch`.
 
 ## Validate after deployment
 
