@@ -62,7 +62,7 @@ in
       RITORNEL_NAME = config.services.shairport-sync.settings.general.name;
       # Masters pulled from the hub, kept on the SD card. 1 GiB holds a few
       # albums of CD rips; the default, 2 GiB, buys little but card wear.
-      RITORNEL_CACHE_SIZE = "1 GiB";
+      RITORNEL_CACHE_BUDGET = "1 GiB";
     };
     serviceConfig = {
       User = "ritornel";

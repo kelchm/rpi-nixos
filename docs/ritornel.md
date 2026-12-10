@@ -18,10 +18,10 @@ The data directory is mode 0700 and the client proves itself by reading it, so t
 
 ## Joining the hub
 
-A data directory joins its hub once. The link lives in `/var/lib/ritornel/server.db`, so it survives deploys and reboots, but not a reflash or a deleted data directory. It survives a rollback only if no newer server migrated `server.db` in between: an older server refuses a newer schema and does not start. The role names no backup folder, so there is no pre-migration copy to restore; roll forward instead.
+A data directory joins its hub once. The link lives in `/var/lib/ritornel/server.db`, so it survives routine deploys and reboots, but not a reflash, a deleted data directory, or a major-version cutover that starts from an empty data directory. It survives a rollback only if no newer server migrated `server.db` in between: an older server refuses a newer schema and does not start. The role names no backup folder, so there is no pre-migration copy to restore; roll forward instead.
 
 1. On the hub, which must listen on the private network (`--listen private:<port>`) at a port the Pi can reach, make an invite with `ritornelctl link invite`. It is valid once, for ten minutes, and holds a secret after `#`. Never put it in the Nix store, SOPS, or this repository.
-2. On the Pi, within those ten minutes: `ritornelctl link join '<invite>' --data-dir /var/lib/ritornel`.
+2. On the Pi, within those ten minutes, pass the invite on standard input so the secret stays out of the command line: `ritornelctl link join --link-file -`.
 3. Check with `ritornelctl link status` on either side.
 
 The hub refuses a satellite that speaks another contract version, and the refusal says which side is older.
@@ -31,7 +31,7 @@ The hub refuses a satellite that speaks another contract version, and the refusa
 | Path | Contents | Retention |
 |---|---|---|
 | `/var/lib/ritornel/server.db` | The hub link, player, queue, and listens waiting for the hub | Kept |
-| `/var/lib/ritornel/cache/audio` | Each master pulled whole from the hub before it plays | About 1 GiB (`RITORNEL_CACHE_SIZE`). It's a target: the master playing, the newest other one and any being pulled are kept even above it |
+| `/var/lib/ritornel/cache/audio` | Masters pulled from the hub and cached for playback | About 1 GiB (`RITORNEL_CACHE_BUDGET`). It's a target: the master playing, the newest other one and any being pulled are kept even above it |
 | `/var/lib/ritornel/logs/` | The server's own JSON-line log, one file a day | Never pruned |
 
 The server's log is written to the SD card, outside the journal, which stays in RAM. Count it with the cache and the database when looking at card wear (`node_disk_written_bytes_total`, see [observability](observability.md#memory-and-sd-storage)), and delete old log files by hand if they pile up.
@@ -39,6 +39,8 @@ The server's log is written to the SD card, outside the journal, which stays in 
 ## Updates
 
 The `ritornel` flake input is pinned to one commit. A satellite and its hub must share Ritornel's contract version, so move the pin only together with the hub: edit the commit in `flake.nix` and run `nix flake lock`. A commit in the URL keeps Renovate's lock maintenance from moving it, and Dependabot is not allowed to. `rust-overlay` is refreshed by lock maintenance, which leaves the pinned toolchain version unchanged.
+
+For a major-version cutover that collapses database migrations (such as `v0.1` to `v0.2`), the new server refuses the old data directory and does not start. Before the first `nixos-rebuild test`, stop playback while the old hub is still reachable, confirm pending listens have drained (`ritornelctl ops runtime`, or `ritornelctl inspect runtime` on `v0.1`), stop `ritornel.service`, and move `/var/lib/ritornel` aside untouched (for example `/var/lib/ritornel-v0.1-archive`). Then activate the new generation with `nixos-rebuild test` so `ritornel.service` starts on an empty directory, mint a fresh invite on the hub, and join within ten minutes before persisting with `nixos-rebuild switch`.
 
 ## Validate after deployment
 
