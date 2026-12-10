@@ -16,11 +16,11 @@
     # Pi 02 / 3 / 4 / 5 + CM4 / CM5 with vendor kernel + firmware, and the
     # uConsole flake (when we add it) is a thin layer over this.
     # Pin to a tagged release, NEVER track main/develop.
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/v1.20260801.0";
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/v1.20261209.0";
 
     # Sources for pkgs/, pinned to release tags. Dependabot moves a tag and
     # relocks, and each package takes its version from its tag.
-    shairport-sync = { url = "github:mikebrady/shairport-sync/5.6.2"; flake = false; };
+    shairport-sync = { url = "github:mikebrady/shairport-sync/5.8.2"; flake = false; };
     nqptp = { url = "github:mikebrady/nqptp/1.2.9"; flake = false; };
     piaware = { url = "github:flightaware/piaware/v11.1"; flake = false; };
     tcllauncher = { url = "github:flightaware/tcllauncher/v1.10"; flake = false; };
@@ -89,8 +89,8 @@
             };
         };
 
-      # Passing nixpkgs here changes host userspace, without changing the
-      # nixpkgs that builds nvmd's kernel/firmware package outputs.
+      # Use our nixpkgs for host userspace. The platform module selects the
+      # kernel and firmware outputs built with nvmd's own nixpkgs.
       mkHost = { hostName, modules }:
         nixos-raspberrypi.lib.nixosSystem {
           inherit nixpkgs;

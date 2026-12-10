@@ -1,8 +1,8 @@
 { config, lib, pkgs, sources, ... }:
 let
-  # Vendored from nixpkgs master: 26.05's shairport-sync 5.0.4 lacks the
-  # pre-auth AirPlay 2 fixes in 5.5+, and 5.6 needs nqptp 1.2.9. Both decode
-  # ALAC with FFmpeg; Avahi is the only mDNS backend.
+  # Vendored from nixpkgs master. The 26.05 package predates the AirPlay 2
+  # security fixes. This pair uses smi11 for timing and FFmpeg for ALAC.
+  # Avahi is the only mDNS backend.
   nqptp = pkgs.callPackage ../../pkgs/nqptp.nix { inherit (sources.nqptp) src version; };
   shairport-sync = pkgs.callPackage ../../pkgs/shairport-sync.nix {
     inherit (sources.shairport-sync) src version;

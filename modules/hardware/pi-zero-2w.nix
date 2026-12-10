@@ -28,10 +28,9 @@
   # Pi 02 has no Ethernet — WiFi only. Configured per-host (each WiFi PSK is a
   # per-host sops secret).
 
-  # brcmfmac options Raspberry Pi OS ships by default (rpi-brcmfmac.conf in
-  # firmware-nonfree) and nvmd does not. roamoff=1 hands roaming decisions to
-  # wpa_supplicant instead of the chip firmware; our BCM43430/2 firmware
-  # (9.88.4.77) has an open report of wedging after switching APs and never
+  # Apply the Raspberry Pi OS brcmfmac options here. roamoff=1 hands roaming
+  # decisions to wpa_supplicant instead of the chip firmware. BCM43430/2
+  # firmware 9.88.4.77 has an open report of wedging after switching APs and never
   # reconnecting (RPi-Distro/firmware-nonfree#27). feature_disable clears
   # FWSUP | SAE | DUMP_OBSS — bit positions shift between kernels (see
   # raspberrypi/linux#7634), so re-derive this mask from feature.h on any
