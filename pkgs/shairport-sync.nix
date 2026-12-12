@@ -1,7 +1,7 @@
 # Vendored from nixpkgs master (fbd0c4475cd4d47f2b6e14974df7b4757a1a785f, NixOS/nixpkgs#574221).
 # The source and version come from the flake's shairport-sync input.
 # nixos-26.05 ships 5.0.4, which predates the pre-auth AirPlay 2 fixes in
-# 5.5/5.5.1. Drop once 26.05 (or the next release we're on) carries >= 5.6.
+# 5.5/5.5.1 and the additional security fixes in 5.8.2.
 {
   lib,
   stdenv,
@@ -98,9 +98,9 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ optional (enableDbus || enableMpris) glib;
 
-  # 5.x parses the diagnostics log_show_* settings but never applies them, so
-  # every line keeps the time-since-last-message prefix. Still unfixed upstream
-  # on development (e802689320); drop once a release applies them.
+  # 5.8.2 parses the diagnostics log_show_* settings but never applies them, so
+  # every line keeps the time-since-last-message prefix. Drop once a release
+  # applies these settings.
   patches = [ ./shairport-sync-log-options.patch ];
 
   postPatch = lib.optionalString enableSessionBus ''

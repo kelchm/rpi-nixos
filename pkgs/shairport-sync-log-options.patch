@@ -1,8 +1,6 @@
 --- a/shairport.c
 +++ b/shairport.c
-@@ -2864,6 +2864,12 @@
- #endif
-   // parse arguments into config -- needed to locate pid_dir
+@@ -2894,6 +2894,12 @@
    int audio_arg = parse_options(argc, argv);
 +
 +  // The diagnostics log_show_* settings are parsed into config but never reach
@@ -13,3 +11,5 @@
  
    if (display_config_selected != 0) {
      display_config(argc, argv);
+     if (argc == 2) {
+       inform(">> Goodbye!");

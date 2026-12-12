@@ -1,10 +1,12 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
-  // Nix lock maintenance refreshes host nixpkgs and sops-nix. The tagged Pi
-  // platform and its nested inputs stay at the versions in nvmd's lock file.
+  // Nix lock maintenance refreshes host nixpkgs, sops-nix and rust-overlay.
+  // The tagged Pi platform and its nested inputs stay at nvmd's locked versions.
   schedule: ["every weekend"],
   automerge: false,
+  vulnerabilityAlerts: { enabled: true },
+  osvVulnerabilityAlerts: true,
   nix: { enabled: true },
   customManagers: [{
     customType: "regex",
@@ -20,7 +22,8 @@
   },
   packageRules: [{
     // Native extraction confuses root nixpkgs with nvmd's nested node.
-    // Maintenance runs Nix directly; disable individual input/channel bumps.
+    // Dependabot owns the tagged inputs. Keep regular Renovate Nix updates
+    // on lock maintenance.
     matchManagers: ["nix"],
     matchUpdateTypes: ["!lockFileMaintenance"],
     enabled: false,
