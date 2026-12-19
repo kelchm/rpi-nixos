@@ -120,7 +120,7 @@ in
     backend = "podman";
     containers.ultrafeeder = {
       # Pin the multi-platform manifest; Podman selects the native ARM64 image.
-      image = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest@sha256:6094e5994c8ad84269c23f0b6c037d1119555f23a3c034306ea17d008d54984e";
+      image = "ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest@sha256:b49daf7895105a976c7d87167b59852c344130832c5cd641c9e858a270fcb933";
       environmentFiles = [ config.sops.templates."ultrafeeder.env".path ];
       networks = [ "ultrafeeder" ];
       environment = {
