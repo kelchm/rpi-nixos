@@ -56,24 +56,26 @@ tcl.mkTclDerivation {
     "TCLSH=${tcl}/bin/tclsh"
   ];
 
+  # tcllauncher finds main.tcl from its own name, so the wrapper must pass it
+  # through. netstat lets piaware see which program serves port 30005.
+  # Append in postInstall rather than passing a tclWrapperArgs list attribute:
+  # mkTclDerivation enables __structuredAttrs in 26.11, so nixpkgs'
+  # tcl-package-hook.sh (`tclWrapperArgs=( ${tclWrapperArgs-} )`) drops every
+  # array element after the first.
   postInstall = ''
     ln -s ${dump1090-fa}/bin/faup1090 $out/lib/piaware/helpers/faup1090
     ln -s ${mlat-client}/bin/fa-mlat-client $out/lib/piaware/helpers/fa-mlat-client
+    tclWrapperArgs+=(
+      --inherit-argv0
+      --prefix PATH : ${
+        lib.makeBinPath [
+          coreutils
+          iproute2
+          nettools
+        ]
+      }
+    )
   '';
-
-  # tcllauncher finds main.tcl from its own name, so the wrapper must pass it
-  # through. netstat lets piaware see which program serves port 30005.
-  tclWrapperArgs = [
-    "--inherit-argv0"
-    "--prefix"
-    "PATH"
-    ":"
-    (lib.makeBinPath [
-      coreutils
-      iproute2
-      nettools
-    ])
-  ];
 
   meta = {
     description = "FlightAware ADS-B uploader";
