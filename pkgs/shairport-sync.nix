@@ -1,7 +1,8 @@
-# Vendored from nixpkgs master (fbd0c4475cd4d47f2b6e14974df7b4757a1a785f, NixOS/nixpkgs#574221).
+# Vendored from nixpkgs (fbd0c4475cd4d47f2b6e14974df7b4757a1a785f, NixOS/nixpkgs#574221).
 # The source and version come from the flake's shairport-sync input.
-# nixos-26.05 ships 5.0.4, which predates the pre-auth AirPlay 2 fixes in
-# 5.5/5.5.1 and the additional security fixes in 5.8.2.
+# Originally vendored for nixos-26.05 (which shipped 5.0.4); nixos-26.11 now
+# ships 5.8.2, kept vendored while tracking upstream tags and applying
+# shairport-sync-log-options.patch.
 {
   lib,
   stdenv,

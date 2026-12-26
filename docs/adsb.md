@@ -36,7 +36,7 @@ The container has its own Podman bridge, `ufbr0`, on `172.30.109.0/29`. The host
 
 The sockets use `FreeBind`, which lets them bind to the gateway address at boot before the bridge exists. The high listening ports also stay clear of piaware's MLAT listener, which may bind every host address on 30105. The host firewall accepts only 39005 and 39015 on `ufbr0`. The container also reaches host port 8080 for radio statistics.
 
-Outbound feed and MLAT traffic leaves through netavark's masquerade rule. Netavark enables IPv4 forwarding when the container starts; removing the bridge does not restore that sysctl. A raw-table ingress rule rejects packets addressed directly to the container from other interfaces, so adding a LAN route through the Pi does not expose its internal ports. Host nginx can still proxy the map. Name resolution uses the host's resolvers. Podman's DNS service is off.
+Outbound feed and MLAT traffic leaves through netavark's masquerade rule (managed in nftables under Podman 6, while the host firewall remains on iptables). Netavark enables IPv4 forwarding when the container starts; removing the bridge does not restore that sysctl. A raw-table ingress rule rejects packets addressed directly to the container from other interfaces, so adding a LAN route through the Pi does not expose its internal ports. Host nginx can still proxy the map. Name resolution uses the host's resolvers. Podman's DNS service is off.
 
 The ingress rule is installed without flushing its chain, so firewall reloads do not create an exposure window. Container startup also installs the guard; cleanup runs only after Podman removes the container, including when the role is removed.
 

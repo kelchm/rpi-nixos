@@ -5,7 +5,7 @@
     # Host userspace follows this stable channel independently of Pi releases.
     # nvmd keeps its own nixpkgs input for cached kernel/firmware packages;
     # do not make that input follow this one.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

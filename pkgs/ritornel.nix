@@ -3,7 +3,7 @@
 # Two builds, because the feature flags belong to the server alone: the
 # player is the server with its audio output (ALSA) and without Last.fm or a
 # media session. Rust comes from the source's own rust-toolchain.toml.
-{ lib, makeRustPlatform, rustToolchain, pkg-config, alsa-lib, src, version, rev, tag ? null }:
+{ lib, makeRustPlatform, rustToolchain, pkg-config, alsa-lib, aws-lc, zstd, src, version, rev, tag ? null }:
 let
   rustPlatform = makeRustPlatform { cargo = rustToolchain; rustc = rustToolchain; };
   cargoDeps = rustPlatform.importCargoLock { lockFile = "${src}/Cargo.lock"; };
@@ -32,7 +32,14 @@ in
     cargoFlags = [ "--no-default-features" "--features" "audio-output" ];
     extra = {
       nativeBuildInputs = [ pkg-config ];
-      buildInputs = [ alsa-lib ];
+      # NixOS 26.11's cargo setup hook forces system libraries via pkg-config.
+      # Link system aws-lc and zstd, but keep rusqlite's bundled SQLite:
+      # ritornel-store enforces an exact SQLite version match at startup, so a
+      # routine nixpkgs SQLite bump would otherwise break the service at runtime.
+      buildInputs = [ alsa-lib aws-lc zstd ];
+      postConfigure = ''
+        unset LIBSQLITE3_SYS_USE_PKG_CONFIG
+      '';
     };
   };
   ctl = build {
