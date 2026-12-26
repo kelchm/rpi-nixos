@@ -37,19 +37,19 @@
   # `journalctl -b -1` is unavailable — import modules/profiles/debug.nix on a
   # host to get persistence back while investigating. mkDefault so that
   # profile can override it.
-  services.journald.storage = lib.mkDefault "volatile";
-  services.journald.extraConfig = ''
-    RuntimeMaxUse=16M
-  '';
+  services.journald.settings.Journal = {
+    Storage = lib.mkDefault "volatile";
+    RuntimeMaxUse = "16M";
+  };
 
   # mDNS: publish our own services AND resolve other .local hosts.
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+      publish-workstation = true;
     };
   };
 

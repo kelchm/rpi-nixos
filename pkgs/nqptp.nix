@@ -1,7 +1,7 @@
-# Vendored from nixpkgs master (2aabd8a46fd9261d3cbbc5f95a53a33220aa56f2). The
-# source and version come from the flake's nqptp input. Shairport Sync uses
-# shared-memory interface smi11, which needs nqptp 1.2.9. nixos-26.05 ships
-# 1.2.8 (smi10). The streamer role checks that the two sources agree.
+# Vendored from nixpkgs (2aabd8a46fd9261d3cbbc5f95a53a33220aa56f2). The source
+# and version come from the flake's nqptp input, paired with pkgs/shairport-sync.nix.
+# Originally vendored for nixos-26.05 (which shipped 1.2.8 / smi10); nixos-26.11
+# now ships 1.2.9 (smi11). The streamer role checks that the two sources agree.
 {
   lib,
   stdenv,

@@ -30,13 +30,10 @@
   # prefix. Reflected Bonjour records then send Main clients looking for this
   # Pi on their own VLAN. Publish only its reachable IPv4 address until IPv6
   # routing between these networks is deliberately configured.
-  services.avahi = {
-    ipv6 = false;
+  services.avahi.settings = {
+    server.use-ipv6 = false;
     # Disabling IPv6 sockets alone still permits AAAA records over IPv4.
-    extraConfig = ''
-      [publish]
-      publish-aaaa-on-ipv4=no
-    '';
+    publish.publish-aaaa-on-ipv4 = false;
   };
 
   # WiFi: both SSID and PSK live in sops (see secrets.nix), rendered into a

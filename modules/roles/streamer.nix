@@ -1,8 +1,7 @@
 { config, lib, pkgs, sources, ... }:
 let
-  # Vendored from nixpkgs master. The 26.05 package predates the AirPlay 2
-  # security fixes. This pair uses smi11 for timing and FFmpeg for ALAC.
-  # Avahi is the only mDNS backend.
+  # Built from the flake's tag-pinned shairport-sync and nqptp inputs.
+  # This pair uses smi11 for timing and FFmpeg for ALAC; Avahi is the only mDNS backend.
   nqptp = pkgs.callPackage ../../pkgs/nqptp.nix { inherit (sources.nqptp) src version; };
   shairport-sync = pkgs.callPackage ../../pkgs/shairport-sync.nix {
     inherit (sources.shairport-sync) src version;
