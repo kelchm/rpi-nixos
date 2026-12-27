@@ -26,6 +26,8 @@ Hostnames use `<role>-<location>`. Display names, such as the AirPlay receiver n
 
 The [uConsole CM5 image](../modules/hardware/uconsole-cm5/) is a package outside `nixosConfigurations`. It shares the Pi platform pin and supplies its own first-boot login and networking. The carrier module can be imported independently. Appliance provisioning and monitoring do not apply.
 
+The [desktop flake](../desktop/) composes that host with AIO V2 and the Omarchy session. It has its own lock file so the appliance and console builds can evaluate without desktop dependencies. The desktop follows the base flake's Nixpkgs input and checks that the resulting kernel matches the carrier build. Keep the two lock files in sync when updating the platform. The panel geometry, keyboard mapping and V3D workaround belong to the desktop profile. The carrier and board modules have no dependency on a compositor.
+
 ## Secret model
 
 Two age keys total, one user-controlled and one fleet-shared:
