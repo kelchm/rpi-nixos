@@ -23,6 +23,8 @@ The standalone ADS-B fallback uses the office receiver's SDR, antenna, and Fligh
 
 The [experimental uConsole image and reusable hardware module](modules/hardware/uconsole-cm5/) are separate from the appliances. The image boots to a local console and prompts for a password on first use. It needs no fleet key. The first CM5 Lite hardware tests confirmed SD boot, built-in Wi-Fi and key-based SSH.
 
+For a CM5 Lite with the HackerGadgets AIO V2, the [optional Omarchy image](desktop/) adds a graphical login, Hyprland, the Omarchy shell and a menu for the board's power controls. A second console stays available for recovery.
+
 ## 📦 What each role does
 
 - **AirPlay 2.** Makes the workbench speakers available as an AirPlay receiver. shairport-sync and nqptp handle the session and its timing; PipeWire drives the audio output.

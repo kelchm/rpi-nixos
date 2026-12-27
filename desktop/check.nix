@@ -1,0 +1,66 @@
+{ base, uconsole }:
+let
+  inherit (uconsole) pkgs config;
+  inherit (pkgs) lib;
+  desktop = config.programs.nixarchy;
+  user = config.home-manager.users.nixos;
+  ssh = config.services.openssh.settings;
+  login = config.services.greetd;
+in
+assert lib.assertMsg
+  (config.boot.kernelPackages.kernel.drvPath == base.packages.aarch64-linux.uconsole-cm5-kernel.drvPath
+    && config.hardware.uconsole.aioV2.enable
+    && config.boot.loader.raspberry-pi.bootloader == "kernel"
+    && config.boot.loader.raspberry-pi.useGenerationDeviceTree)
+  "The desktop must keep the uConsole kernel, AIO controls and generation device trees.";
+assert lib.assertMsg
+  (login.enable && login.settings.default_session.service == "nixarchy-greetd-greeter"
+    && !(login.settings ? initial_session) && !config.services.displayManager.autoLogin.enable
+    && !config.security.pam.services.nixarchy-greetd.allowNullPassword
+    && config.systemd.services.greetd.unitConfig.ConditionPathExists == "/var/lib/uconsole/password-set"
+    && lib.elem "uconsole-password.service" config.systemd.services.greetd.after
+    && lib.elem "getty@tty2.service" config.systemd.targets.getty.wants
+    && config.security.sudo.wheelNeedsPassword
+    && config.services.openssh.enable && !ssh.PasswordAuthentication && !ssh.KbdInteractiveAuthentication
+    && config.networking.firewall.enable
+    && config.networking.firewall.allowedTCPPorts == config.services.openssh.ports
+    && config.networking.firewall.allowedUDPPorts == [ ])
+  "Keep the authenticated greeter, rescue console and card's SSH-only inbound policy.";
+assert lib.assertMsg
+  (desktop.enable && user.programs.nixarchy.enable
+    && desktop.package.outPath == user.programs.nixarchy.package.outPath
+    && desktop.menu.default == "omarchy"
+    && desktop.apps.omacalc.enable && desktop.apps.omawrite.enable
+    && !desktop.autoUpdate.enable && !desktop.binaryCaches)
+  "The system and user session must share Omarchy and leave updates to NixOS.";
+pkgs.runCommand "check-uconsole-omarchy" {
+  nativeBuildInputs = [ config.programs.hyprland.package pkgs.jq ];
+  OMARCHY_PATH = desktop.tree;
+  systemPath = config.system.path;
+} ''
+  set -euo pipefail
+  export HOME="$TMPDIR/home" XDG_RUNTIME_DIR="$TMPDIR/runtime"
+  mkdir -p -m 700 "$HOME/.config" "$XDG_RUNTIME_DIR"
+  cp -rL "$OMARCHY_PATH/config/." "$HOME/.config/"
+  chmod -R u+w "$HOME"
+  for lua in default/splash/greeter.lua config/hypr/hyprland.lua; do
+    Hyprland --verify-config --config "$OMARCHY_PATH/$lua" |& tee parser.log
+    grep -F 'config ok' parser.log
+  done
+  sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
+    jq -e 'has("trigger.hardware") and ."trigger.hardware.uconsole".action == "uwsm-app -- uconsole-aio-panel"'
+  jq -r '.dock.pinned[]' "$HOME/.config/omarchy/shell.json" | while read -r app; do
+    test -s "$systemPath/share/applications/$app.desktop" || { echo "Missing dock application $app"; exit 1; }
+  done
+  grep -F 'chromium-flags.conf' "$systemPath/bin/chromium"
+  grep -Fx foot.desktop "$HOME/.config/xdg-terminals.list"
+  for app in foot alacritty ghostty; do
+    test -x "$systemPath/bin/$app"
+  done
+  grep -Fx text/plain=omarchy-launch-editor.desktop "$HOME/.config/mimeapps.list"
+  "$systemPath/bin/ghostty" --help >/dev/null
+  "$systemPath/bin/ghostty" --version
+  "$systemPath/bin/ghostty" +validate-config
+  "$systemPath/bin/ghostty" --config-file=/dev/null +validate-config
+  touch "$out"
+''
