@@ -17,7 +17,7 @@ zstd -d result/sd-image/nixos-uconsole-cm5-omarchy.img.zst -o uconsole.img
 
 1. Use a spare card with room to expand. Follow the [carrier instructions](../modules/hardware/uconsole-cm5/#build-and-try-the-image) for flashing, antenna selection and boot order. A bootable NVMe drive may take priority. A one-time SD boot leaves that preference intact.
 2. Set a password for `nixos` at the first console prompt. Enter that password again at the graphical login on tty1. The card ships without a Wi-Fi profile or SSH key. Join Wi-Fi in the network menu or with `nmtui`. SSH is key-only and waits for an authorized key.
-3. For a text login, use **Ctrl+Alt+F2**. Return with **Ctrl+Alt+F1**. Inside the desktop use **right Alt** on the built-in keyboard and use the Fn layer for the function keys. The desktop remapping does not apply to the greeter or text consoles.
+3. For a text login, use **Ctrl+Alt+F2**. Return with **Ctrl+Alt+F1**. Inside the desktop use **right Alt** on the built-in keyboard and use the Fn layer for the function keys. The desktop remapping does not apply to the greeter or text consoles. Leaving the greeter clears any partly typed password.
 
 ## Find your way around
 
@@ -38,11 +38,15 @@ On the built-in keyboard **left Alt acts as Super** and Caps Lock acts as Ctrl. 
 
 The panel is also in **Trigger → Hardware → uConsole Accessories**. Internal USB starts off. Enable it to use a USB radio. The panel and `uconsole-aio --json` share the [same board controls](../modules/hardware/uconsole-cm5/aio-v2/). The external RTC is independent of the four power switches.
 
-The desktop starts with Tokyo Night. Changing the theme updates the login palette for the next greeter. The first login uses Omarchy's green fallback until the session publishes a palette. Nixarchy uses the theme's `accent` for the logo. To pin the wordmark alone, add the following inside the package's `postInstall` in [uconsole.nix](uconsole.nix), after the `root` assignment, and rebuild. Substitute your own hex color.
+The login and progress screens use the same accent. The first boot defaults to Tokyo Night blue. Changing themes updates the login palette for the next greeter. [login.nix](login.nix) also routes startup messages to the journal, where they remain available with `journalctl -b -t omarchy-greeter -t omarchy-session`. There can be a short blank frame when the desktop takes over the display.
+
+To pin only the wordmark to a fixed color on both screens, add the following inside the package's `postInstall` in [uconsole.nix](uconsole.nix), after the `root` assignment, and rebuild. Substitute the same hex color on both lines.
 
 ```sh
 substituteInPlace "$root/default/splash/ui/Splash.qml" \
   --replace-fail 'color: window.colors.accent' 'color: "#7aa2f7"'
+substituteInPlace "$root/shell/startup-cover.qml" \
+  --replace-fail '() => Commons.Color.accent' '() => "#7aa2f7"'
 ```
 
 ## Updates and recovery

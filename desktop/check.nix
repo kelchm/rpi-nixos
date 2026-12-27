@@ -37,6 +37,7 @@ assert lib.assertMsg
 pkgs.runCommand "check-uconsole-omarchy" {
   nativeBuildInputs = [ config.programs.hyprland.package pkgs.jq ];
   OMARCHY_PATH = desktop.tree;
+  omarchyPackage = desktop.package;
   systemPath = config.system.path;
 } ''
   set -euo pipefail
@@ -48,6 +49,11 @@ pkgs.runCommand "check-uconsole-omarchy" {
     Hyprland --verify-config --config "$OMARCHY_PATH/$lua" |& tee parser.log
     grep -F 'config ok' parser.log
   done
+  ui="$OMARCHY_PATH/default/splash/ui"
+  grep -F 'omarchy-graphical-launch omarchy-greeter' "$omarchyPackage/libexec/nixarchy-greetd"
+  grep -F 'omarchy-graphical-launch", "omarchy-session"' "$ui/greeter.qml"
+  grep -F 'visible: !activeVt || activeVt === myVt' "$ui/greeter.qml"
+  grep -F 'Commons.Color.accent' "$OMARCHY_PATH/shell/startup-cover.qml"
   sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
     jq -e 'has("trigger.hardware") and ."trigger.hardware.uconsole".action == "uwsm-app -- uconsole-aio-panel"'
   jq -r '.dock.pinned[]' "$HOME/.config/omarchy/shell.json" | while read -r app; do
