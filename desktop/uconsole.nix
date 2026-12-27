@@ -36,7 +36,7 @@ let
   # package as the portal and the compositor invoked by uwsm.
   desktop = (nixarchy.lib.overlayPkgs pkgs).omarchy.override { hyprland = pkgs.hyprland; };
   omarchy = desktop.overrideAttrs (old: {
-    postInstall = (old.postInstall or "") + ''
+    postInstall = (old.postInstall or "") + (import ./login.nix { inherit pkgs; }) + ''
       root="$out/share/omarchy"
       # The greeter reads its own Lua configuration before login.
       cat ${./panel.lua} >> "$root/default/splash/greeter.lua"
@@ -73,6 +73,8 @@ in
   # The host forces the console image name at priority 50.
   image.baseName = lib.mkOverride 40 "nixos-uconsole-cm5-omarchy";
   boot.kernelPackages = pkgs.linuxPackages_rpi5;
+  # Retain the console recovery build through several desktop updates.
+  boot.loader.raspberry-pi.configurationLimit = lib.mkDefault 6;
   hardware.graphics.package = pkgs.mesa;
   # Alacritty offers a native GLES terminal alongside Foot and Ghostty.
   environment.systemPackages = [ pkgs.alacritty ghostty ];
