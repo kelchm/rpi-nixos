@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 let
   restart = ''RUN+="/run/current-system/systemd/bin/systemctl try-restart wpa_supplicant.service"'';
   inherit (config.networking) networkmanager wireless;
@@ -17,5 +17,11 @@ in
   config = {
     hardware.uconsole.aioV2.enable = true;
     users.users.nixos.extraGroups = [ "uconsole-aio" ];
+    # Start only on demand. There is no compositor running at boot.
+    fonts.fontconfig.enable = true;
+    fonts.packages = [ pkgs.adwaita-fonts pkgs.dejavu_fonts ];
+    environment.systemPackages = [
+      (pkgs.callPackage ../../pkgs/uconsole-aio-panel { withConsole = true; })
+    ];
   };
 }

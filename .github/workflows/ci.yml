@@ -33,7 +33,8 @@ jobs:
           nix eval --raw --accept-flake-config --no-update-lock-file .#packages.aarch64-linux.uconsole-cm5.drvPath
           nix eval --raw --accept-flake-config --no-update-lock-file .#packages.aarch64-linux.uconsole-cm5-aio-v2.drvPath
           nix build --no-link --accept-flake-config --no-update-lock-file \
-            .#checks.aarch64-linux.uconsole-cm5 .#checks.aarch64-linux.uconsole-aio-v2
+            .#checks.aarch64-linux.uconsole-cm5 .#checks.aarch64-linux.uconsole-aio-v2 \
+            .#packages.aarch64-linux.uconsole-aio-panel
 
       - name: Smoke test the ARM64 aircraft map
         run: |
