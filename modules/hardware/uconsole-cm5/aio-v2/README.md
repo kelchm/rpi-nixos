@@ -15,6 +15,14 @@ users.users.alice.extraGroups = [ "uconsole-aio" ];
 
 Reboot into the new generation to load the device tree. The reference AIO image grants access to its `nixos` user. The group can switch these four outputs without sudo or general GPIO access.
 
+## Open the control panel
+
+On the AIO image, log in on the built-in console and run `uconsole-aio-panel`. It starts a private Wayland session on the rotated display. Use the trackball or the arrow keys and Space. Escape returns to the console. A compositor only runs while the panel is open.
+
+In a desktop session, launch **uConsole Accessories** from the application menu or bind `uconsole-aio-panel` to a shortcut. It opens a normal window, uses the active Omarchy theme when present and defaults to Tokyo Night. Power changes made at the terminal appear in the panel too. Turning off internal USB from the panel requires confirmation.
+
+The panel is optional for module users. Add `inputs.rpi-nixos.packages.aarch64-linux.uconsole-aio-panel` to `environment.systemPackages` if you import the repository's root flake as `rpi-nixos`. That package uses your existing display server. The hardware-only flake does not pull in a desktop. Use the CLI over SSH.
+
 ## Control power
 
 All four switches start **off** at boot. The kernel maintains their state until you switch them again or reboot.
