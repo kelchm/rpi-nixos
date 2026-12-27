@@ -1,6 +1,6 @@
 # Architecture
 
-Host configuration is assembled by `mkHost` in [flake.nix](../flake.nix). Shared modules supply the base system, users, SSH, and secret handling; each host then imports its board support, roles, and profiles. Role modules add their own services and monitoring collectors.
+Appliance configuration is assembled by `mkHost` in [flake.nix](../flake.nix). Shared modules supply the base system, users, SSH, and secret handling; each host then imports its board support, roles, and profiles. Role modules add their own services and monitoring collectors.
 
 ## Configured hosts
 
@@ -22,14 +22,18 @@ The definitions in [hosts/](../hosts/) and [flake.nix](../flake.nix) are authori
 
 Hostnames use `<role>-<location>`. Display names, such as the AirPlay receiver name, are separate values in the host configuration.
 
+## Standalone images
+
+The [uConsole CM5 image](../modules/hardware/uconsole-cm5/) is a package outside `nixosConfigurations`. It shares the Pi platform pin and supplies its own first-boot login and networking. The carrier module can be imported independently. Appliance provisioning and monitoring do not apply.
+
 ## Secret model
 
 Two age keys total, one user-controlled and one fleet-shared:
 
 1. **User master** (`./age.key`, gitignored, mirrored in 1Password). The root of trust. mise sets `SOPS_AGE_KEY_FILE` to it when you `cd` in.
-2. **Fleet shared** (`./fleet.age`, encrypted to the user master, committed). One key planted on every Pi at `/var/lib/sops-nix/host-key.txt`. Every `secrets/*.yaml` is encrypted to both user + fleet, via a single glob rule in `.sops.yaml`.
+2. **Fleet shared** (`./fleet.age`, encrypted to the user master, committed). One key planted on every appliance at `/var/lib/sops-nix/host-key.txt`. Every `secrets/*.yaml` is encrypted to both user + fleet, via a single glob rule in `.sops.yaml`.
 
-The shared key means a compromised Pi can decrypt every host payload. This matches home-lab's cluster-key model. Per-host isolation would require replacing the shared fleet key with separate recipients.
+The shared key means a compromised appliance can decrypt every host payload. This matches home-lab's cluster-key model. Per-host isolation would require replacing the shared fleet key with separate recipients.
 
 On first boot the fleet key gets moved from the FAT32 FIRMWARE partition (where the operator placed it on the Mac before flashing) to `/var/lib/sops-nix/host-key.txt` via [sops-host-key.nix](../modules/sops-host-key.nix). It survives reboots but not reflashes — the bootstrap step has to be redone each flash.
 

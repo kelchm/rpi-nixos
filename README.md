@@ -4,7 +4,7 @@ NixOS for the Raspberry Pis around my house: small appliances for audio, UPS mon
 
 ## 🧰 The appliances
 
-The four configurations in this repo combine boards, peripherals, and service roles:
+The four appliance configurations combine boards, peripherals, and service roles:
 
 | Appliance | Board used here | Peripherals | Functions |
 |---|---|---|---|
@@ -19,6 +19,10 @@ The compute-rack UPS and time server also probes network and home-lab services, 
 
 The standalone ADS-B fallback uses the office receiver's SDR, antenna, and FlightAware identity. Only one host may run piaware with that identity at a time. The [architecture guide](docs/architecture.md) maps these appliances to host definitions and explains the fallback constraint.
 
+## uConsole CM5
+
+The [experimental uConsole image and reusable hardware module](modules/hardware/uconsole-cm5/) are separate from the appliances. The image boots to a local console and prompts for a password on first use. It needs no fleet key. The first CM5 Lite hardware tests confirmed SD boot, built-in Wi-Fi and key-based SSH.
+
 ## 📦 What each role does
 
 - **AirPlay 2.** Makes the workbench speakers available as an AirPlay receiver. shairport-sync and nqptp handle the session and its timing; PipeWire drives the audio output.
@@ -29,13 +33,13 @@ The standalone ADS-B fallback uses the office receiver's SDR, antenna, and Fligh
 
 ## 🧱 How it's built
 
-Each Pi is a complete NixOS system defined in this flake, from kernel and firmware up through its services, users, and SSH policy. The same definition builds a flashable SD image for a new or replaced board, or an update for one already running.
+Each appliance is a complete NixOS system defined in this flake, from kernel and firmware up through its services, users, and SSH policy. The same definition builds a flashable SD image for a new or replaced board, or an update for one already running.
 
 Board support, service roles, and profiles are shared modules that each host composes.
 
 Board support comes from [nvmd/nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi), pinned to tagged releases, while host userspace follows a stable nixpkgs channel independently. Local packages in `pkgs/` supply AirPlay 2 components, the FlightAware uploader and MLAT client, and Fluent Bit from pinned upstream releases, and the Ritornel player from a pinned commit. Renovate and Dependabot propose updates; CI evaluates every host and checks that a routine OS refresh leaves the kernel and firmware alone.
 
-Settings that shouldn't be public, such as WiFi credentials, the FlightAware feeder ID and antenna location, and metrics ingest tokens, are kept in per-host files encrypted with [SOPS](https://github.com/getsops/sops) and age. The Pis decrypt them with one shared fleet key.
+Settings that shouldn't be public, such as WiFi credentials, the FlightAware feeder ID and antenna location, and metrics ingest tokens, are kept in per-host files encrypted with [SOPS](https://github.com/getsops/sops) and age. The appliances decrypt them with one shared fleet key.
 
 Systems are built on a Mac through nix-darwin's Linux builder and deployed manually to each Pi. Merging a change does not deploy it.
 

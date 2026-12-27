@@ -11,10 +11,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Unified upstream for ALL Pi hosts (see memory/project_upstream_strategy.md).
-    # nvmd is the active successor to the archived raspberry-pi-nix; it covers
-    # Pi 02 / 3 / 4 / 5 + CM4 / CM5 with vendor kernel + firmware, and the
-    # uConsole flake (when we add it) is a thin layer over this.
+    # Shared Pi platform for the appliances and uConsole image.
     # Pin to a tagged release, NEVER track main/develop.
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/v1.20261209.0";
 
@@ -104,7 +101,19 @@
             { networking.hostName = hostName; }
           ] ++ modules;
         };
+
+      # A standalone image, outside the appliance fleet and its shared key.
+      uconsole = nixos-raspberrypi.lib.nixosSystem {
+        inherit nixpkgs;
+        trustCaches = false;
+        modules = [ ./hosts/uconsole-cm5 ];
+      };
     in {
+      packages.aarch64-linux = {
+        uconsole-cm5-kernel = uconsole.config.boot.kernelPackages.kernel;
+        uconsole-cm5 = uconsole.config.system.build.sdImage;
+      };
+
       nixosConfigurations = {
         streamer-basement-workbench = mkHost {
           hostName = "streamer-basement-workbench";
@@ -124,6 +133,8 @@
         };
       };
 
+      checks.aarch64-linux.uconsole-cm5 =
+        import ./.github/ci/uconsole-cm5.nix { host = uconsole; };
       checks.aarch64-linux.wireless-firmware =
         import ./.github/ci/wireless-firmware.nix {
           host = self.nixosConfigurations.streamer-basement-workbench;

@@ -1,0 +1,87 @@
+# Exercise the carrier against the pinned Pi source and cached base DTBs.
+# This check must not compile the patched kernel on every appliance PR.
+{ host }:
+let
+  inherit (host) config pkgs;
+  inherit (pkgs) lib;
+  kernel = pkgs.linuxPackages_rpi5.kernel;
+  overlay = config.hardware.deviceTree.dtbSource.overlay;
+  patches = builtins.filter (p: p.patch != null) config.boot.kernelPatches;
+  ssh = config.services.openssh.settings;
+  sshKeyFiles = config.systemd.services.sshd.unitConfig.ConditionFileNotEmpty or [ ];
+  wifiCheck = import ./wireless-firmware.nix {
+    inherit host;
+    source = pkgs.callPackage ../../hosts/uconsole-cm5/wireless-firmware.nix { };
+  };
+in
+assert lib.assertMsg
+  (!(host.options ? sops) && config.services.getty.autologinUser == null
+    && config.users.users.nixos.initialHashedPassword == "!"
+    && config.users.users.root.initialHashedPassword == "!"
+    && config.security.sudo.wheelNeedsPassword
+    && lib.elem "getty@tty1.service" config.systemd.services.uconsole-password.before
+    && lib.elem "sshd-keygen.service" config.systemd.services.uconsole-password.after
+    && !ssh.PasswordAuthentication && !ssh.KbdInteractiveAuthentication
+    && ssh.PermitRootLogin == "no")
+  "The uConsole image must never inherit fleet credentials or enable password SSH.";
+assert lib.assertMsg
+  (builtins.sort builtins.lessThan sshKeyFiles == [
+    "|/etc/ssh/authorized_keys.d/nixos"
+    "|/home/nixos/.ssh/authorized_keys"
+  ])
+  "uConsole sshd must wait for either the declarative or local nixos public key file.";
+pkgs.runCommand "check-uconsole-cm5" {
+  nativeBuildInputs = [ pkgs.dtc pkgs.gnupatch pkgs.raspberrypi-utils ];
+  configTxt = config.hardware.raspberry-pi.config-generated;
+} ''
+  set -euo pipefail
+  test -e ${wifiCheck}
+
+  # Test the actual hunks, including the local change to the imported panel.
+  for dir in drivers/gpu/drm/panel drivers/video/backlight; do
+    mkdir -p "$dir"
+    install -m 644 ${kernel.src}/"$dir"/{Kconfig,Makefile} "$dir/"
+  done
+  ${lib.concatMapStringsSep "\n" (p: "patch -p1 --batch --forward --fuzz=0 < ${p.patch}") patches}
+  test -s drivers/gpu/drm/panel/panel-cwu50.c
+  test -s drivers/video/backlight/ocp8178_bl.c
+
+  for line in os_prefix=nixos/default/ dtparam=ant2 dtparam=pciex1 \
+      dtoverlay=clockworkpi-uconsole-cm5 dtoverlay=vc4-kms-v3d-pi5 \
+      dtparam=cma-384 dtoverlay=dwc2 dtparam=dr_mode=host; do
+    grep -Fx "$line" <<< "$configTxt"
+  done
+  if grep -Ex 'dtparam=pciex1=off|dtparam=audio=on|dtoverlay=vc4-kms-v3d' <<< "$configTxt"; then exit 1; fi
+
+  # Pi's merger handles __overrides__ such as dr_mode and cma-384.
+  overlays=${kernel}/dtbs/overlays
+  symbol() { fdtget merged.dtb /__symbols__ "$1"; }
+  for tree in ${kernel}/dtbs/broadcom/bcm2712-rpi-cm5{,l}-cm{4,5}io.dtb; do
+    echo "Checking $(basename "$tree")"
+    dtmerge "$tree" base.dtb - ant2=on pciex1=on
+    dtmerge base.dtb carrier.dtb ${overlay}/overlays/clockworkpi-uconsole-cm5.dtbo
+    dtmerge carrier.dtb usb.dtb "$overlays/dwc2.dtbo" dr_mode=host
+    dtmerge usb.dtb merged.dtb "$overlays/vc4-kms-v3d-pi5.dtbo" cma-384
+    for node in dsi1 i2c0 pciex1 usb vc4 v3d; do
+      test "$(fdtget merged.dtb "$(symbol "$node")" status)" = okay
+    done
+    test "$(fdtget merged.dtb "$(symbol usb)" dr_mode)" = host
+    test "$(fdtget merged.dtb "$(symbol cma)" size)" = "$((384 * 1024 * 1024))"
+    fdtget -p merged.dtb "$(symbol ant2)" | grep -Fx output-high
+    panel=$(symbol dsi1)/panel@0
+    bus=$(symbol i2c0)
+    test "$(fdtget merged.dtb "$panel" compatible)" = cw,cwu50
+    test "$(fdtget merged.dtb "$panel" backlight)" = "$(fdtget merged.dtb /backlight@0 phandle)"
+    test "$(fdtget merged.dtb /backlight@0 compatible)" = ocp8178-backlight
+    test "$(fdtget merged.dtb "$bus" pinctrl-0)" = \
+      "$(fdtget merged.dtb "$(symbol rp1_i2c0_0_1)" phandle)"
+    fdtget merged.dtb "$bus/pmic@34" compatible | grep -Fw x-powers,axp223
+    battery="$bus/pmic@34/battery-power-supply"
+    test "$(fdtget merged.dtb "$battery" compatible)" = x-powers,axp221-battery-power-supply
+    if fdtget -p merged.dtb "$battery" | grep -Fx monitored-battery; then
+      echo "Unexpected battery profile would program charging limits" >&2
+      exit 1
+    fi
+  done
+  touch "$out"
+''
