@@ -5,6 +5,9 @@ let
   aio = config.hardware.uconsole.aioV2.enable;
   aioOverlay = pkgs.callPackage ./aio-v2/overlay.nix { };
   drivers = earlyDrivers ++ [ "axp20x_adc" "axp20x_battery" "axp20x_ac_power" "axp20x-pek" ]
+    ++ lib.optionals config.hardware.uconsole.audio.enable [
+      "rp1_aout" "snd-soc-simple-card" "snd-soc-spdif-tx"
+    ]
     ++ lib.optionals aio [ "fixed" "userspace-consumer" "rtc-pcf85063" ];
   bootloader = config.boot.loader.raspberry-pi;
 
@@ -21,7 +24,7 @@ let
   ];
 in
 {
-  imports = [ ./kernel.nix ./aio-v2 ];
+  imports = [ ./kernel.nix ./audio ./aio-v2 ];
 
   # Only the generational installer copies the kernel's broadcom/*.dtb
   # alongside its overlays. Prefer it over the Pi 5 base's legacy default.

@@ -10,6 +10,7 @@ in
 assert lib.assertMsg
   (config.boot.kernelPackages.kernel.drvPath == base.packages.aarch64-linux.uconsole-cm5-kernel.drvPath
     && config.hardware.uconsole.aioV2.enable
+    && config.hardware.uconsole.audio.enable
     && config.boot.loader.raspberry-pi.bootloader == "kernel"
     && config.boot.loader.raspberry-pi.useGenerationDeviceTree)
   "The desktop must keep the uConsole kernel, AIO controls and generation device trees.";

@@ -59,4 +59,6 @@ Foot is the default terminal. Choose **Setup → Defaults → Terminal** or run 
 
 The CM5's V3D driver exposes desktop OpenGL 3.1. [Ghostty 1.4.0 requires OpenGL 4.3](https://github.com/ghostty-org/ghostty/blob/v1.4.0/src/renderer/OpenGL.zig#L35). Ghostty runs with Mesa software rendering. Its wrapper restores hardware rendering for child shells. Hyprland uses V3D.
 
-The tested kernel exposed only HDMI audio. Built-in speaker and microphone support, dictation and radio applications are outside this profile. Some upstream shortcuts and menu entries require additional applications or a local Nixarchy configuration. The distributed image includes no repository checkout.
+The [analog audio module](../modules/hardware/uconsole-cm5/audio/) supplies speaker and jack playback through one output, **uConsole**. Lower it before connecting headphones. The CM5 path provides no microphone. Dictation requires a separate input device.
+
+Some upstream shortcuts and menu entries require additional applications or a local Nixarchy configuration. The distributed image includes no repository checkout.
