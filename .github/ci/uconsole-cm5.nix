@@ -36,7 +36,7 @@ assert lib.assertMsg
     && !(lib.elem "gpio" config.users.users.nixos.extraGroups))
   "Keep the speaker controller isolated from the login account.";
 pkgs.runCommand "check-uconsole-cm5" {
-  nativeBuildInputs = [ pkgs.dtc pkgs.gnupatch pkgs.raspberrypi-utils ];
+  nativeBuildInputs = [ pkgs.dtc pkgs.gnupatch pkgs.raspberrypi-utils pkgs.stdenv.cc ];
   configTxt = config.hardware.raspberry-pi.config-generated;
   rules = config.services.udev.extraRules;
 } ''
@@ -56,9 +56,20 @@ pkgs.runCommand "check-uconsole-cm5" {
     mkdir -p "$dir"
     install -m 644 ${kernel.src}/"$dir"/{Kconfig,Makefile} "$dir/"
   done
+  driver=drivers/power/supply/axp20x_battery.c
+  install -Dm644 ${kernel.src}/"$driver" "$driver"
   ${lib.concatMapStringsSep "\n" (p: "patch -p1 --batch --forward --fuzz=0 < ${p.patch}") patches}
   test -s drivers/gpu/drm/panel/panel-cwu50.c
   test -s drivers/video/backlight/ocp8178_bl.c
+
+  # Exercise the actual patched gauge reader with simulated register reads.
+  grep -E '^#define AXP288_FG_(DES_CAP1|CC_MTR1|CC_CAP|OCV_CAP)_REG|^#define AXP20X_FG_RES' \
+    ${kernel.src}/include/linux/mfd/axp20x.h > gauge.h
+  grep -E '^#define (AXP22X_FG_VALID|AXP209_FG_PERCENT)' "$driver" >> gauge.h
+  sed -n '/^static int axp20x_read_gauge(/,/^}/p' "$driver" >> gauge.h
+  test "$(grep -c 'ret = axp20x_read_gauge(' "$driver")" = 2
+  $CC -Wall -Wextra -Werror -I. ${./axp228-gauge.c} -o gauge-test
+  ./gauge-test
 
   for line in os_prefix=nixos/default/ dtparam=ant2 dtparam=pciex1 \
       dtoverlay=clockworkpi-uconsole-cm5 dtoverlay=vc4-kms-v3d-pi5 dtoverlay=audremap-pi5 \
@@ -95,6 +106,7 @@ pkgs.runCommand "check-uconsole-cm5" {
     test "$(fdtget merged.dtb /backlight@0 compatible)" = ocp8178-backlight
     test "$(fdtget merged.dtb "$bus" pinctrl-0)" = \
       "$(fdtget merged.dtb "$(symbol rp1_i2c0_0_1)" phandle)"
+    fdtget merged.dtb "$bus/pmic@34" compatible | grep -Fw x-powers,axp228
     fdtget merged.dtb "$bus/pmic@34" compatible | grep -Fw x-powers,axp223
     battery="$bus/pmic@34/battery-power-supply"
     test "$(fdtget merged.dtb "$battery" compatible)" = x-powers,axp221-battery-power-supply

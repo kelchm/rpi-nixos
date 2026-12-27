@@ -50,6 +50,11 @@ let
         --replace-fail 'size = { 900, 760 }' 'size = { 900, 480 }'
       substituteInPlace "$apps/localsend.lua" \
         --replace-fail 'size = { 1100, 700 }' 'size = { 900, 480 }'
+      # The AXP driver has no energy_full measurement. UPower reports zero
+      # for that missing field, which the power panel renders as a 0 Wh pack.
+      substituteInPlace "$root/shell/plugins/panels/power/Panel.qml" \
+        --replace-fail 'value: root.reading(root.batteryInfo.size)' \
+          'value: !root.batteryInfo.size || root.batteryInfo.size === "0Wh" ? "—" : root.reading(root.batteryInfo.size)'
       # The session reads the user files after the distribution defaults.
       # Nixarchy seeds these files only when absent, so they stay editable.
       cat ${./panel.lua} >> "$root/config/hypr/monitors.lua"

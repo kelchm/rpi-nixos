@@ -16,6 +16,10 @@ in
     (driver "0002-panel.patch" "sha256-aG9nbyP/jKuh9yybrc1S5yfSmuH8v2g4tdQ+AT7vsbc=")
     (driver "0004-backlight.patch" "sha256-mSSqjLiY0XvxS25D5CWL44uMxhipD9Rf12GAnuPkWFI=")
     {
+      name = "uconsole-axp228-gauge";
+      patch = ./axp228-gauge.patch;
+    }
+    {
       name = "uconsole-cm5-display";
       patch = ./panel-id.patch;
       structuredExtraConfig = with lib.kernel; {

@@ -2,9 +2,9 @@
 
 Experimental NixOS 26.11 console image for a Raspberry Pi CM5 Lite. The reference build uses the Pi 6.18.65 kernel with 16 KiB pages. It has no desktop, radio applications, AIO configuration or fleet credentials.
 
-The image booted twice from microSD on a CM5 Lite. A normal reboot between tests returned to NVMe. The rotated console, local password setup, root expansion, backlight adjustment and battery readings worked. After provisioning the card, key-based SSH worked over the built-in 5 GHz Wi-Fi. The image ships without a Wi-Fi profile or authorized key.
+The image booted twice from microSD on a CM5 Lite. A normal reboot between tests returned to NVMe. The rotated console, local password setup, root expansion and backlight adjustment worked. After provisioning the card, key-based SSH worked over the built-in 5 GHz Wi-Fi. The image ships without a Wi-Fi profile or authorized key.
 
-The keyboard and trackball interfaces appeared in Linux. Physical pointer movement, battery accuracy and switching to external power still need testing. The optional USB MediaTek radio and external RTC did not appear in this test. Network time synchronized over Wi-Fi.
+The keyboard and trackball interfaces appeared in Linux. Physical pointer movement still needs testing. Switching to external power changed the reported charge state and current direction. The [battery percentage](#battery-percentage) needs separate verification. The optional USB MediaTek radio and external RTC did not appear in this test. Network time synchronized over Wi-Fi.
 
 For the [HackerGadgets AIO V2](aio-v2/), use the separate AIO image or enable the board option in your own configuration. The standard image leaves those pins alone.
 
@@ -79,12 +79,27 @@ A path import of this directory works too. The [image configuration](../../../ho
 ## What to check on hardware
 
 - Cold boot to the rotated console. Confirm the full panel is visible, then test keyboard input, trackball events and backlight adjustment. Check `/sys/class/drm/*-DSI-*/status`, `/proc/bus/input/devices` and `brightnessctl -l`.
-- Verify `/sys/class/power_supply/axp20x-battery/uevent` and `/sys/class/power_supply/axp22x-ac/online` on external power and battery. A percentage alone does not establish gauge accuracy. No custom charging limits, calibration or low-battery automation are installed.
+- Verify `/sys/class/power_supply/axp20x-battery/uevent` and `/sys/class/power_supply/axp22x-ac/online` on external power and battery. The console image sets no custom charging limits and starts no calibration or automatic low-battery shutdown.
 - Check `nmcli device`, reconnect Wi-Fi, and verify the password survives a second boot. Check `systemctl --failed` and `journalctl -b -k`. Test clean poweroff and confirm the original system still boots when the card is removed.
 - Before updating the Pi input, rerun `nix build --no-link --accept-flake-config .#checks.aarch64-linux.uconsole-cm5`. This applies the patches to the selected source files and checks the compiled overlay against the four CM5 base device trees. A full image build and a hardware boot test cover different failure modes.
 
+## Battery percentage
+
+Some AXP228 controllers keep reporting 100% during discharge even though voltage, current and AC detection work. The [battery driver patch](axp228-gauge.patch) checks for a specific failure. Both the combined gauge and the coulomb counter must report 100%, and the remaining charge count must clearly exceed the configured full count. The driver then uses the controller's separate open-circuit voltage (OCV) estimate for both capacity and full-charge detection. Linux, UPower and the desktop see the same percentage.
+
+The fallback only reads the controller. It leaves charging limits, calibration and stored counts alone. If any supporting reading is missing or invalid, the original gauge result stands. No pack size or cell model is assumed.
+
+```sh
+cat /sys/class/power_supply/axp22x-ac/online
+cat /sys/class/power_supply/axp20x-battery/{status,capacity,voltage_now,current_now}
+journalctl -b -k -g 'AXP228 charge counter'
+```
+
+The driver logs the first use of the fallback. Watch the trend during normal use and charging. Voltage estimates can shift with load and temperature. A changing percentage alone cannot establish remaining runtime or verify the low-battery shutdown policy.
+
 ## Driver sources and scope
 
-- [broke's 6.18.65 port of nixos-uconsole](https://github.com/broke/nixos-uconsole/commit/f02371eafaa3f08453b925ec88747c2aeedb43a8) supplies the CWU50 panel and OCP8178 backlight patches. A small local fix keeps GPIO detection as the fallback if the panel ID read fails. The kernel uses the in-tree AXP drivers.
+- [broke's 6.18.65 port of nixos-uconsole](https://github.com/broke/nixos-uconsole/commit/f02371eafaa3f08453b925ec88747c2aeedb43a8) supplies the CWU50 panel and OCP8178 backlight patches. A small local fix keeps GPIO detection as the fallback if the panel ID read fails.
+- The in-tree AXP battery driver uses the [ClockworkPi driver's interpretation of the charge counters](https://github.com/ClusterM/ClockworkPi-linux/blob/160c4d1026fac287035b065ecd897b5feedeaa1a/drivers/power/supply/axp20x_battery.c#L284-L320) for the AXP228 fallback.
 - [ClusterM's CM5 overlay](https://github.com/ClusterM/ClockworkPi-linux/blob/160c4d1026fac287035b065ecd897b5feedeaa1a/arch/arm/boot/dts/overlays/clockworkpi-uconsole-cm5-overlay.dts) puts the PMIC on RP1 I²C0 and leaves GPIO 2 for the PMIC interrupt. The build omits the battery-profile link so the driver does not program model-specific current and voltage limits. The overlay is compiled against the selected kernel's headers and installed alongside that generation's DTBs.
 - The image uses Raspberry Pi's [December 9 BCM43455 firmware correction](https://github.com/RPi-Distro/firmware-nonfree/commit/ebc0604ca8fdb9be70de35de546a665c4b150788) while the Pi platform pins the affected November package. Other machines and consumers keep their own firmware selections.

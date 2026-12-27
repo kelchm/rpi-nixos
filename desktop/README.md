@@ -65,6 +65,8 @@ Home Manager seeds editable settings on first use. Rebuilding or rolling back th
 
 ## Hardware limits
 
+The power panel shows the [battery driver's percentage](../modules/hardware/uconsole-cm5/#battery-percentage). A dash means the pack size or remaining time is unknown. The AXP driver can report a percentage without measuring usable energy in watt-hours.
+
 Foot is the default terminal. Choose **Setup → Defaults → Terminal** or run `omarchy default terminal alacritty` for a GPU-accelerated terminal using OpenGL ES. The other installed choices are `ghostty` and `foot`. All three follow the active theme.
 
 The CM5's V3D driver exposes desktop OpenGL 3.1. [Ghostty 1.4.0 requires OpenGL 4.3](https://github.com/ghostty-org/ghostty/blob/v1.4.0/src/renderer/OpenGL.zig#L35). Ghostty runs with Mesa software rendering. Its wrapper restores hardware rendering for child shells. Hyprland uses V3D.

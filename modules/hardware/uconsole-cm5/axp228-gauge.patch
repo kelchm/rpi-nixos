@@ -1,0 +1,49 @@
+Use the AXP228 voltage estimate only when its charge counter is out of range.
+
+--- a/drivers/power/supply/axp20x_battery.c
++++ b/drivers/power/supply/axp20x_battery.c
+@@ -276 +276,37 @@
+-static int axp20x_battery_get_prop(struct power_supply *psy,
++/*
++ * An AXP228 can retain a coulomb count far above its full capacity. Both
++ * the counter percentage and the combined gauge then stick at 100% even
++ * as the independent open-circuit voltage (OCV) estimate changes.
++ *
++ * Compare only the valid high bytes of the two 15-bit counts. Requiring a
++ * gap of at least two high-byte steps proves an excess of more than 256
++ * counts, regardless of the low bytes, without a torn multi-byte sample.
++ * The AXP22x regmap caches these auxiliary registers, so read them live.
++ */
++static int axp20x_read_gauge(struct axp20x_batt_ps *batt, unsigned int *gauge)
++{
++	struct regmap *map = batt->regmap;
++	unsigned int full, now, cc, ocv;
++	int ret;
++
++	ret = regmap_read(map, AXP20X_FG_RES, gauge);
++	if (ret || *gauge != (AXP22X_FG_VALID | 100) ||
++	    !of_device_is_compatible(batt->dev->parent->of_node, "x-powers,axp228"))
++		return ret;
++
++	if (regmap_read_bypassed(map, AXP288_FG_DES_CAP1_REG, &full) ||
++	    full <= AXP22X_FG_VALID ||
++	    regmap_read_bypassed(map, AXP288_FG_CC_MTR1_REG, &now) ||
++	    now <= full + 1 ||
++	    regmap_read_bypassed(map, AXP288_FG_CC_CAP_REG, &cc) ||
++	    cc != *gauge ||
++	    regmap_read_bypassed(map, AXP288_FG_OCV_CAP_REG, &ocv) ||
++	    !(ocv & AXP22X_FG_VALID) || (ocv & AXP209_FG_PERCENT) > 100)
++		return 0;
++
++	dev_warn_once(batt->dev, "AXP228 charge counter exceeds capacity, using OCV estimate\n");
++	*gauge = ocv;
++	return 0;
++}
++
++static int axp20x_battery_get_prop(struct power_supply *psy,
+@@ -315 +351 @@
+-		ret = regmap_read(axp20x_batt->regmap, AXP20X_FG_RES, &val1);
++		ret = axp20x_read_gauge(axp20x_batt, &val1);
+@@ -386 +422 @@
+-		ret = regmap_read(axp20x_batt->regmap, AXP20X_FG_RES, &reg);
++		ret = axp20x_read_gauge(axp20x_batt, &reg);
