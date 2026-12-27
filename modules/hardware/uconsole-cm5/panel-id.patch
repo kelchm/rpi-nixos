@@ -1,0 +1,11 @@
+Keep the reset-pin fallback when the panel ID read returns no data.
+
+--- a/drivers/gpu/drm/panel/panel-cwu50.c
++++ b/drivers/gpu/drm/panel/panel-cwu50.c
+@@ -639 +639 @@
+-        mipi_dsi_dcs_read(dsi, 0x04, buf, 3);
++	ret = mipi_dsi_dcs_read(dsi, 0x04, buf, 3);
+@@ -641 +641,2 @@
+-        if(buf[0] == 0x39) ctx->is_new_panel = 1;
++	if (ret > 0 && buf[0] == 0x39)
++		ctx->is_new_panel = 1;

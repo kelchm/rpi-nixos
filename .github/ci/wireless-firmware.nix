@@ -1,7 +1,6 @@
-{ host }:
+{ host, source ? host.pkgs.raspberrypiWirelessFirmware }:
 let
   inherit (host) pkgs;
-  source = pkgs.raspberrypiWirelessFirmware;
   merged = host.config.hardware.firmware;
 in
 pkgs.runCommand "check-pi-wireless-firmware" {

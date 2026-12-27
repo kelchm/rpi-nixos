@@ -28,6 +28,11 @@ jobs:
           .#nixosConfigurations
           --apply 'builtins.mapAttrs (_: host: host.config.system.build.toplevel.drvPath)'
 
+      - name: Evaluate the uConsole image and check its kernel patches and device trees
+        run: |
+          nix eval --raw --accept-flake-config --no-update-lock-file .#packages.aarch64-linux.uconsole-cm5.drvPath
+          nix build --no-link --accept-flake-config --no-update-lock-file .#checks.aarch64-linux.uconsole-cm5
+
       - name: Smoke test the ARM64 aircraft map
         run: |
           nix eval --json --accept-flake-config --no-update-lock-file \
