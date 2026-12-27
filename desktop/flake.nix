@@ -34,6 +34,15 @@
         uconsole-cm5 = uconsole.config.system.build.sdImage;
         uconsole-cm5-system = uconsole.config.system.build.toplevel;
       };
-      checks.aarch64-linux.uconsole-cm5 = import ./check.nix { inherit base uconsole; };
+      checks.aarch64-linux = {
+        uconsole-cm5 = import ./check.nix { inherit base uconsole; };
+        uconsole-accessories = uconsole.pkgs.runCommand "check-uconsole-accessories" {
+          nativeBuildInputs = [ uconsole.pkgs.quickjs ];
+        } ''
+          cat ${../pkgs/omarchy-uconsole-accessories/Model.js} ${./test-accessories.js} > check.js
+          qjs check.js
+          touch "$out"
+        '';
+      };
     };
 }

@@ -1,3 +1,4 @@
+#!/usr/bin/env -S python3 -I
 """HackerGadgets AIO V2 power controls, backed by Linux regulator outputs."""
 
 import argparse

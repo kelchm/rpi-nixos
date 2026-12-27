@@ -81,16 +81,21 @@ in
   programs.hyprland.package = lib.mkForce pkgs.hyprland;
   programs.hyprland.portalPackage = lib.mkForce pkgs.xdg-desktop-portal-hyprland;
   programs.nixarchy.package = omarchy;
+  programs.uconsole-aio-panel.enable = lib.mkDefault false;
   programs.nixarchy.menu.extraEntries."trigger.hardware.uconsole" = {
-    icon = "";
+    icon = "󰐻";
     label = "uConsole Accessories";
     description = "Power for internal USB, GPS, LoRa and RTL-SDR";
-    action = "uwsm-app -- uconsole-aio-panel";
-    when = "command -v uconsole-aio-panel";
+    action = "nixarchy-plugin uconsole.accessories";
+    when = "command -v uconsole-aio";
   };
 
   home-manager.users.nixos = { lib, ... }: {
     programs.nixarchy.package = omarchy;
+    programs.nixarchy.plugins."uconsole.accessories".src = builtins.path {
+      path = ../pkgs/omarchy-uconsole-accessories;
+      filter = path: _: baseNameOf path != "README.md";
+    };
     # These two defaults live in mutable state. Set them before the first
     # theme generation and preserve later changes made through the menu.
     home.activation.handheldDefaults =

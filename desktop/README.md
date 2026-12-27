@@ -36,7 +36,13 @@ On the built-in keyboard **left Alt acts as Super** and Caps Lock acts as Ctrl. 
 | Super+Ctrl+L | Lock the session |
 | Super+Q | Close the active window |
 
-The panel is also in **Trigger → Hardware → uConsole Accessories**. Internal USB starts off. Enable it to use a USB radio. The panel and `uconsole-aio --json` share the [same board controls](../modules/hardware/uconsole-cm5/aio-v2/). The external RTC is independent of the four power switches.
+Click the **radio tower** in the bar, use **Super+U** or choose **Trigger → Hardware → uConsole Accessories**. Right-click the widget or press **I** in the popover to [change its icon](../pkgs/omarchy-uconsole-accessories/#choose-an-icon). Arrow keys or J/K move between switches. Space toggles the selected output. Turning off USB asks for confirmation because it can disconnect the internal Wi-Fi adapter. USB starts off. The external RTC is independent of the switches.
+
+The [Omarchy widget](../pkgs/omarchy-uconsole-accessories/) uses the [same Linux controls](../modules/hardware/uconsole-cm5/aio-v2/) as the CLI and the optional GTK app. To keep the standalone app as well, set `programs.uconsole-aio-panel.enable = true;` in your host configuration. The console image still includes it by default.
+
+### Upgrading an existing desktop
+
+Home Manager installs the plugin, and fresh homes get its bar entry and shortcut. For an existing home, enable it in **Setup → Plugins** or run `omarchy plugin enable uconsole.accessories --section right`. In `~/.config/hypr/bindings.lua`, replace the old Super+U line with [the current binding](bindings.lua). Remove the old app's dock pin if you no longer install it. Any later changes to the bar layout remain yours.
 
 The login and progress screens use the same accent. The first boot defaults to Tokyo Night blue. Changing themes updates the login palette for the next greeter. [login.nix](login.nix) also routes startup messages to the journal, where they remain available with `journalctl -b -t omarchy-greeter -t omarchy-session`. There can be a short blank frame when the desktop takes over the display.
 
@@ -51,7 +57,7 @@ substituteInPlace "$root/shell/startup-cover.qml" \
 
 ## Updates and recovery
 
-The desktop uses NixOS generations. Keep a checkout of this repository for system changes. From its root, `nix build --no-update-lock-file ./desktop#packages.aarch64-linux.uconsole-cm5-system` builds the system without producing an image. On a matching installed card, use `sudo nixos-rebuild switch --flake ./desktop#uconsole-cm5` from a text console after logging out of the desktop. A first switch from a console image also needs a reboot to load the AIO device tree if it was absent. Check the device's boot order before rebooting.
+The desktop uses NixOS generations. Keep a checkout of this repository for system changes. From its root, `nix build --no-update-lock-file ./desktop#packages.aarch64-linux.uconsole-cm5-system` builds the system without producing an image. On a matching installed card, use `sudo nixos-rebuild switch --flake ./desktop#uconsole-cm5` from a text console after logging out of the desktop. Reboot to load new AIO or audio overlays. Check the device's boot order before rebooting.
 
 Use tty2 and `sudo nixos-rebuild list-generations` to inspect installed generations. If a previous generation worked, `sudo nixos-rebuild switch --rollback` switches back. A new card has no previous generation. Keep another bootable medium available.
 

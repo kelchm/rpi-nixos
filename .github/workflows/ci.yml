@@ -37,7 +37,9 @@ jobs:
             .#packages.aarch64-linux.uconsole-aio-panel
 
       - name: Evaluate the optional Omarchy session and recovery settings
-        run: nix flake check ./desktop --no-build --no-update-lock-file
+        run: |
+          nix flake check ./desktop --no-build --no-update-lock-file
+          nix build --no-link --no-update-lock-file ./desktop#checks.aarch64-linux.uconsole-accessories
 
       - name: Smoke test the ARM64 aircraft map
         run: |

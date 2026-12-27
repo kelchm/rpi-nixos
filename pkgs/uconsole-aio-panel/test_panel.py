@@ -64,6 +64,7 @@ def check(directory):
     panel.THEME.write_text('background="invalid";')
     assert palette() == initial
     icons = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+    assert icons.has_icon("uconsole-radio-symbolic")
     assert icons.has_icon("uconsole-spectrum-symbolic")
     window.close()
 

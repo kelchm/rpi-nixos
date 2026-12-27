@@ -31,6 +31,8 @@ assert lib.assertMsg
   (desktop.enable && user.programs.nixarchy.enable
     && desktop.package.outPath == user.programs.nixarchy.package.outPath
     && desktop.menu.default == "omarchy"
+    && !config.programs.uconsole-aio-panel.enable
+    && user.programs.nixarchy.plugins ? "uconsole.accessories"
     && desktop.apps.omacalc.enable && desktop.apps.omawrite.enable
     && !desktop.autoUpdate.enable && !desktop.binaryCaches)
   "The system and user session must share Omarchy and leave updates to NixOS.";
@@ -55,7 +57,13 @@ pkgs.runCommand "check-uconsole-omarchy" {
   grep -F 'visible: !activeVt || activeVt === myVt' "$ui/greeter.qml"
   grep -F 'Commons.Color.accent' "$OMARCHY_PATH/shell/startup-cover.qml"
   sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
-    jq -e 'has("trigger.hardware") and ."trigger.hardware.uconsole".action == "uwsm-app -- uconsole-aio-panel"'
+    jq -e 'has("trigger.hardware") and (."trigger.hardware.uconsole" |
+      .icon == "󰐻" and .action == "nixarchy-plugin uconsole.accessories")'
+  jq -e '[.bar.layout.right[] | select(.id == "uconsole.accessories")] | length == 1' \
+    "$HOME/.config/omarchy/shell.json"
+  test -x "$systemPath/bin/uconsole-aio"
+  test -x "$systemPath/bin/nixarchy-plugin"
+  test ! -e "$systemPath/bin/uconsole-aio-panel"
   jq -r '.dock.pinned[]' "$HOME/.config/omarchy/shell.json" | while read -r app; do
     test -s "$systemPath/share/applications/$app.desktop" || { echo "Missing dock application $app"; exit 1; }
   done

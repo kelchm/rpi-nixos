@@ -17,6 +17,8 @@ Reboot into the new generation to load the device tree. The reference AIO image 
 
 ## Open the control panel
 
+The [Omarchy desktop](../../../../desktop/) uses a [native bar widget](../../../../pkgs/omarchy-uconsole-accessories/). Click the radio tower or press **Super+U**. The widget reads the same power state as the CLI. It has no persistent helper process.
+
 On the AIO image, log in on the built-in console and run `uconsole-aio-panel`. It starts a private Wayland session on the rotated display. Use the trackball or the arrow keys and Space. Escape returns to the console. A compositor only runs while the panel is open.
 
 In a desktop session, launch **uConsole Accessories** from the application menu or bind `uconsole-aio-panel` to a shortcut. It opens a normal window, uses the active Omarchy theme when present and defaults to Tokyo Night. Power changes made at the terminal appear in the panel too. Turning off internal USB from the panel requires confirmation.
@@ -24,6 +26,8 @@ In a desktop session, launch **uConsole Accessories** from the application menu 
 The panel is optional for module users. Add `inputs.rpi-nixos.packages.aarch64-linux.uconsole-aio-panel` to `environment.systemPackages` if you import the repository's root flake as `rpi-nixos`. That package uses your existing display server. The hardware-only flake does not pull in a desktop. Use the CLI over SSH.
 
 ## Control power
+
+The board module installs `uconsole-aio`. The same program is a standalone package at `packages.aarch64-linux.uconsole-aio`. On other Linux systems, install [aio.py](aio.py) as an executable named `uconsole-aio` on `PATH`. It needs Python 3 and the same regulator outputs and permissions. The CLI alone does not configure the GPIOs.
 
 All four switches start **off** at boot. The kernel maintains their state until you switch them again or reboot.
 

@@ -1,2 +1,2 @@
 
-o.bind("SUPER + U", "uConsole accessories", "uwsm-app -- uconsole-aio-panel")
+o.bind("SUPER + U", "uConsole accessories", "nixarchy-plugin uconsole.accessories")
