@@ -2,6 +2,10 @@
 let
   inherit (config.boot.kernelPackages) kernel;
   overlay = pkgs.callPackage ./overlay.nix { inherit kernel; };
+  aio = config.hardware.uconsole.aioV2.enable;
+  aioOverlay = pkgs.callPackage ./aio-v2/overlay.nix { };
+  drivers = earlyDrivers ++ [ "axp20x_adc" "axp20x_battery" "axp20x_ac_power" "axp20x-pek" ]
+    ++ lib.optionals aio [ "fixed" "userspace-consumer" "rtc-pcf85063" ];
   bootloader = config.boot.loader.raspberry-pi;
 
   # The PMIC supplies both panel regulators. Bring the bus and display
@@ -17,7 +21,7 @@ let
   ];
 in
 {
-  imports = [ ./kernel.nix ];
+  imports = [ ./kernel.nix ./aio-v2 ];
 
   # Only the generational installer copies the kernel's broadcom/*.dtb
   # alongside its overlays. Prefer it over the Pi 5 base's legacy default.
@@ -32,14 +36,14 @@ in
 
   hardware.deviceTree.dtbSource = pkgs.symlinkJoin {
     name = "uconsole-cm5-dtbs";
-    paths = [ "${kernel}/dtbs" overlay ];
-    passthru = { inherit overlay; };
+    paths = [ "${kernel}/dtbs" overlay ] ++ lib.optional aio aioOverlay;
+    passthru = { inherit overlay; } // lib.optionalAttrs aio { inherit aioOverlay; };
 
     # nvmd tolerates missing initrd modules. Reject a custom or updated
     # kernel that drops the display, PMIC or battery drivers.
     postBuild = ''
       tree=${kernel.modules}/lib/modules/${kernel.modDirVersion}
-      for driver in ${lib.concatStringsSep " " earlyDrivers} axp20x_adc axp20x_battery axp20x_ac_power axp20x-pek; do
+      for driver in ${lib.concatStringsSep " " drivers}; do
         if ! grep -Fq "/$driver.ko" "$tree/modules.order" "$tree/modules.builtin"; then
           echo "uConsole CM5 kernel missing $driver" >&2
           exit 1

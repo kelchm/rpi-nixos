@@ -1,4 +1,4 @@
-{ lib, modulesPath, options, pkgs, nixos-raspberrypi, ... }:
+{ config, lib, modulesPath, options, pkgs, nixos-raspberrypi, ... }:
 {
   imports = [
     nixos-raspberrypi.nixosModules.raspberry-pi-5.base
@@ -22,7 +22,8 @@
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
   # Avoid collisions with an appliance card or an existing NVMe install.
-  image.baseName = lib.mkForce "nixos-uconsole-cm5";
+  image.baseName = lib.mkForce
+    ("nixos-uconsole-cm5" + lib.optionalString config.hardware.uconsole.aioV2.enable "-aio-v2");
   sdImage = {
     firmwarePartitionName = "UC_BOOT";
     rootVolumeLabel = "UC_ROOT";

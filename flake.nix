@@ -108,10 +108,13 @@
         trustCaches = false;
         modules = [ ./hosts/uconsole-cm5 ];
       };
+      uconsoleAio = uconsole.extendModules { modules = [ ./hosts/uconsole-cm5/aio-v2.nix ]; };
     in {
       packages.aarch64-linux = {
         uconsole-cm5-kernel = uconsole.config.boot.kernelPackages.kernel;
         uconsole-cm5 = uconsole.config.system.build.sdImage;
+        uconsole-cm5-aio-v2 = uconsoleAio.config.system.build.sdImage;
+        uconsole-cm5-aio-v2-system = uconsoleAio.config.system.build.toplevel;
       };
 
       nixosConfigurations = {
@@ -135,6 +138,10 @@
 
       checks.aarch64-linux.uconsole-cm5 =
         import ./.github/ci/uconsole-cm5.nix { host = uconsole; };
+      checks.aarch64-linux.uconsole-aio-v2 = import ./.github/ci/uconsole-aio-v2.nix {
+        base = uconsole;
+        host = uconsoleAio;
+      };
       checks.aarch64-linux.wireless-firmware =
         import ./.github/ci/wireless-firmware.nix {
           host = self.nixosConfigurations.streamer-basement-workbench;
