@@ -24,10 +24,6 @@ in
         RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys%p/state"
     '';
 
-    environment.systemPackages = [
-      (pkgs.writeShellScriptBin "uconsole-aio" ''
-        exec ${pkgs.python3.interpreter} -I ${./aio.py} "$@"
-      '')
-    ];
+    environment.systemPackages = [ (pkgs.callPackage ./package.nix { }) ];
   };
 }

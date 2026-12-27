@@ -37,7 +37,7 @@ stdenvNoCC.mkDerivation {
       genericName = "AIO V2 power controls";
       comment = "Switch internal USB, GPS, LoRa and RTL-SDR power";
       exec = "uconsole-aio-panel";
-      icon = "uconsole-spectrum-symbolic";
+      icon = "uconsole-radio-symbolic";
       categories = [ "Settings" "HardwareSettings" ];
       keywords = [ "AIO" "USB" "GPS" "LoRa" "SDR" "HackerGadgets" ];
     })
@@ -48,6 +48,8 @@ stdenvNoCC.mkDerivation {
     install -m644 ${../../modules/hardware/uconsole-cm5/aio-v2/aio.py} "$out/share/uconsole-aio/aio.py"
     install -Dm644 ${./uconsole-spectrum-symbolic.svg} \
       "$out/share/icons/hicolor/symbolic/apps/uconsole-spectrum-symbolic.svg"
+    install -Dm644 ${./uconsole-radio-symbolic.svg} \
+      "$out/share/icons/hicolor/symbolic/apps/uconsole-radio-symbolic.svg"
     mkdir -p "$out/bin" "$out/libexec"
     runHook postInstall
   '';

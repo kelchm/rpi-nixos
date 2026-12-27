@@ -7,6 +7,7 @@ let
 in
 assert lib.assertMsg
   (!base.config.hardware.uconsole.aioV2.enable
+    && config.programs.uconsole-aio-panel.enable
     && !(base.config.hardware.deviceTree.dtbSource ? aioOverlay)
     && !(base.config.users.groups ? uconsole-aio)
     && config.boot.kernelPackages.kernel.drvPath == base.config.boot.kernelPackages.kernel.drvPath

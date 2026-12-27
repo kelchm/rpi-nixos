@@ -115,6 +115,7 @@
         uconsole-cm5 = uconsole.config.system.build.sdImage;
         uconsole-cm5-aio-v2 = uconsoleAio.config.system.build.sdImage;
         uconsole-cm5-aio-v2-system = uconsoleAio.config.system.build.toplevel;
+        uconsole-aio = uconsole.pkgs.callPackage ./modules/hardware/uconsole-cm5/aio-v2/package.nix { };
         uconsole-aio-panel = uconsole.pkgs.callPackage ./pkgs/uconsole-aio-panel { };
       };
 

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "uconsole.accessories",
+  "name": "uConsole Accessories",
+  "version": "1.1.0",
+  "description": "Accessory power and clock status for the HackerGadgets AIO V2.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Accessories.qml" },
+  "barWidget": {
+    "displayName": "uConsole Accessories",
+    "description": "Switch internal USB, GPS, LoRa and RTL-SDR power.",
+    "category": "Hardware",
+    "defaultSection": "right",
+    "allowMultiple": false,
+    "defaults": { "icon": "radio" },
+    "schema": [
+      {
+        "key": "icon",
+        "type": "string",
+        "label": "Accessory icon",
+        "defaultValue": "radio",
+        "description": "Preset name or one font glyph. Right-click the widget to choose a preset."
+      }
+    ]
+  }
+}
