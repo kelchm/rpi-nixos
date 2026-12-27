@@ -8,6 +8,8 @@ The keyboard and trackball interfaces appeared in Linux. Physical pointer moveme
 
 For the [HackerGadgets AIO V2](aio-v2/), use the separate AIO image or enable the board option in your own configuration. The standard image leaves those pins alone.
 
+Both images enable [analog playback](audio/) through the on-board speakers and headphone jack. The carrier module exposes the same option independently of the AIO board or a desktop.
+
 ## Build and try the image
 
 From the root of [rpi-nixos](https://github.com/kelchm/rpi-nixos), with flakes enabled and an `aarch64-linux` builder available, run the following commands.

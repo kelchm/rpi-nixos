@@ -38,11 +38,14 @@ pkgs.runCommand "check-uconsole-aio-v2" {
   for tree in ${kernel}/dtbs/broadcom/bcm2712-rpi-cm5{,l}-cm{4,5}io.dtb; do
     echo "Testing $(basename "$tree")"
     dtmerge "$tree" base.dtb - ant2=on pciex1=on rtc=off
-    dtmerge base.dtb carrier.dtb ${overlay}/overlays/clockworkpi-uconsole-cm5.dtbo
+    dtmerge base.dtb audio.dtb ${kernel}/dtbs/overlays/audremap-pi5.dtbo
+    dtmerge audio.dtb carrier.dtb ${overlay}/overlays/clockworkpi-uconsole-cm5.dtbo
     dtmerge carrier.dtb usb.dtb ${kernel}/dtbs/overlays/dwc2.dtbo dr_mode=host
     dtmerge usb.dtb aio.dtb ${aioOverlay}/overlays/hackergadgets-aio-v2.dtbo
     dtmerge aio.dtb merged.dtb ${kernel}/dtbs/overlays/vc4-kms-v3d-pi5.dtbo cma-384
     test "$(fdtget merged.dtb "$(symbol rpi_rtc)" status)" = disabled
+    test "$(fdtget merged.dtb "$(symbol rp1_audio_out)" pinctrl-0)" = \
+      "$(phandle "$(symbol rp1_audio_out_12_13)")"
     rtc=$(symbol rp1_i2c6)
     test "$(fdtget merged.dtb "$rtc" status)" = okay
     test "$(fdtget merged.dtb "$rtc" pinctrl-0)" = "$(phandle "$(symbol rp1_i2c6_38_39)")"

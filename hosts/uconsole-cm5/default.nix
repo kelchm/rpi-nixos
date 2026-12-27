@@ -11,6 +11,7 @@
   ];
 
   networking.hostName = "uconsole-cm5";
+  hardware.uconsole.audio.enable = true;
   networking.networkmanager.enable = true;
   hardware.raspberry-pi.config.cm5.base-dt-params.ant2.enable = true;
   hardware.raspberry-pi.wireless.brcmfmac-options.enable = true;

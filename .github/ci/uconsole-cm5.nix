@@ -6,6 +6,7 @@ let
   inherit (pkgs) lib;
   kernel = pkgs.linuxPackages_rpi5.kernel;
   overlay = config.hardware.deviceTree.dtbSource.overlay;
+  audio = config.systemd.services.uconsole-audio.serviceConfig;
   patches = builtins.filter (p: p.patch != null) config.boot.kernelPatches;
   ssh = config.services.openssh.settings;
   sshKeyFiles = config.systemd.services.sshd.unitConfig.ConditionFileNotEmpty or [ ];
@@ -30,12 +31,25 @@ assert lib.assertMsg
     "|/home/nixos/.ssh/authorized_keys"
   ])
   "uConsole sshd must wait for either the declarative or local nixos public key file.";
+assert lib.assertMsg
+  (config.hardware.uconsole.audio.enable && audio.DynamicUser
+    && !(lib.elem "gpio" config.users.users.nixos.extraGroups))
+  "Keep the speaker controller isolated from the login account.";
 pkgs.runCommand "check-uconsole-cm5" {
   nativeBuildInputs = [ pkgs.dtc pkgs.gnupatch pkgs.raspberrypi-utils ];
   configTxt = config.hardware.raspberry-pi.config-generated;
+  rules = config.services.udev.extraRules;
 } ''
   set -euo pipefail
   test -e ${wifiCheck}
+  cp ${../../modules/hardware/uconsole-cm5/audio/amp.py} amp.py
+  cp ${../../modules/hardware/uconsole-cm5/audio/test_amp.py} test_amp.py
+  python=${lib.head (lib.splitString " " audio.ExecStart)}
+  "$python" -I -c 'import gpiod, inotify_simple'
+  "$python" -m unittest -v test_amp
+  grep -F 'uconsole-audio.service' <<< "$rules"
+  printf '%s\n' "$rules" > 99-local.rules
+  ${config.systemd.package}/bin/udevadm verify --resolve-names=late --no-style 99-local.rules
 
   # Test the actual hunks, including the local change to the imported panel.
   for dir in drivers/gpu/drm/panel drivers/video/backlight; do
@@ -47,7 +61,7 @@ pkgs.runCommand "check-uconsole-cm5" {
   test -s drivers/video/backlight/ocp8178_bl.c
 
   for line in os_prefix=nixos/default/ dtparam=ant2 dtparam=pciex1 \
-      dtoverlay=clockworkpi-uconsole-cm5 dtoverlay=vc4-kms-v3d-pi5 \
+      dtoverlay=clockworkpi-uconsole-cm5 dtoverlay=vc4-kms-v3d-pi5 dtoverlay=audremap-pi5 \
       dtparam=cma-384 dtoverlay=dwc2 dtparam=dr_mode=host; do
     grep -Fx "$line" <<< "$configTxt"
   done
@@ -59,13 +73,19 @@ pkgs.runCommand "check-uconsole-cm5" {
   for tree in ${kernel}/dtbs/broadcom/bcm2712-rpi-cm5{,l}-cm{4,5}io.dtb; do
     echo "Checking $(basename "$tree")"
     dtmerge "$tree" base.dtb - ant2=on pciex1=on
-    dtmerge base.dtb carrier.dtb ${overlay}/overlays/clockworkpi-uconsole-cm5.dtbo
+    dtmerge base.dtb audio.dtb "$overlays/audremap-pi5.dtbo"
+    dtmerge audio.dtb carrier.dtb ${overlay}/overlays/clockworkpi-uconsole-cm5.dtbo
     dtmerge carrier.dtb usb.dtb "$overlays/dwc2.dtbo" dr_mode=host
     dtmerge usb.dtb merged.dtb "$overlays/vc4-kms-v3d-pi5.dtbo" cma-384
     for node in dsi1 i2c0 pciex1 usb vc4 v3d; do
       test "$(fdtget merged.dtb "$(symbol "$node")" status)" = okay
     done
     test "$(fdtget merged.dtb "$(symbol usb)" dr_mode)" = host
+    output=$(symbol rp1_audio_out)
+    test "$(fdtget merged.dtb "$output" status)" = ok
+    test "$(fdtget merged.dtb "$output" pinctrl-0)" = \
+      "$(fdtget merged.dtb "$(symbol rp1_audio_out_12_13)" phandle)"
+    test "$(fdtget merged.dtb /rp1_audio_out_simple_card@0 simple-audio-card,name)" = RP1-Audio-Out
     test "$(fdtget merged.dtb "$(symbol cma)" size)" = "$((384 * 1024 * 1024))"
     fdtget -p merged.dtb "$(symbol ant2)" | grep -Fx output-high
     panel=$(symbol dsi1)/panel@0
