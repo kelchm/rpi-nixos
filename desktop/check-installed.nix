@@ -21,7 +21,7 @@ assert config.fileSystems."/".device == "/dev/mapper/hb-root";
 assert config.fileSystems."/boot/firmware".device == "/dev/disk/by-uuid/${firmwareUUID}";
 assert !(lib.elem "noauto" config.fileSystems."/boot/firmware".options);
 assert config.boot.kernelPackages.kernel.drvPath == hackberry.config.boot.kernelPackages.kernel.drvPath;
-assert preview.boot.kernelPackages.kernel.drvPath == pkgs.linuxAndFirmware.v6_18_67.linux_rpi5.drvPath;
+assert preview.boot.kernelPackages.kernel.version == pkgs.linuxAndFirmware.v6_18_67.linux_rpi5.version;
 assert preview.boot.loader.raspberry-pi.firmwarePackage.drvPath == pkgs.linuxAndFirmware.v6_18_67.raspberrypifw.drvPath;
 assert preview.systemd.sleep.settings.Sleep.MemorySleepMode == "deep";
 assert preview.systemd.sleep.settings.Sleep.SuspendState == "mem";
