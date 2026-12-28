@@ -40,7 +40,7 @@
         ./uconsole.nix
       ];
     in {
-      lib.mkHackberryInstall = { user, luksUUID, firmwareUUID, spaceFN ? false, modules ? [ ] }:
+      lib.mkHackberryInstall = { user, luksUUID, firmwareUUID, spaceFN ? false, suspendPreview ? false, modules ? [ ] }:
         assert builtins.match "[a-z_][a-z0-9_-]*" user != null && user != "root";
         assert builtins.match "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}" luksUUID != null;
         assert builtins.match "[A-F0-9]{4}-[A-F0-9]{4}" firmwareUUID != null;
@@ -48,7 +48,9 @@
           (base.outPath + "/hosts/hackberry-cm5")
           ./hackberry
           (import ./installed.nix { inherit luksUUID firmwareUUID; })
-        ] ++ nixpkgs.lib.optional spaceFN ./hackberry/spacefn.nix ++ modules);
+        ] ++ nixpkgs.lib.optional spaceFN ./hackberry/spacefn.nix
+          ++ nixpkgs.lib.optional suspendPreview ./hackberry/suspend.nix
+          ++ modules);
 
       nixosConfigurations.hackberry-cm5 = hackberry;
       nixosConfigurations.hackberry-cm5-spacefn = spacefn;
