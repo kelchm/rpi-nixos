@@ -79,7 +79,9 @@ pkgs.runCommand "check-${name}-omarchy" {
     grep -F 'zitaotech-hackberrypiq20' "$HOME/.config/hypr/input.lua"
     grep -F 'size = { 660, 580 }' "$OMARCHY_PATH/default/hypr/apps/system.lua"
     grep -Fx 'pad=5x5' "$HOME/.config/foot/foot.ini"
-    jq -e '[.bar.layout.right[].id] == ["omarchy.bluetooth", "omarchy.audio", "omarchy.network", "omarchy.power", "handheld.keys"]' \
+    jq -e '[.bar.layout.centerBegin[] | select(.id == "omarchy.indicators" and (.alwaysShow != true))] | length == 1' \
+      "$HOME/.config/omarchy/shell.json"
+    jq -e '[.bar.layout.right[].id] == ["omarchy.bluetooth", "omarchy.audio", "omarchy.network", "omarchy.monitor", "omarchy.power", "handheld.keys"]' \
       "$HOME/.config/omarchy/shell.json"
     grep -F 'require("default.hypr.handheld-keys")' "$OMARCHY_PATH/default/hypr/omarchy.lua"
     grep -F 'nixarchy-plugin handheld.keys' "$OMARCHY_PATH/default/hypr/handheld-keys.lua"

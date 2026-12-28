@@ -2,7 +2,7 @@
 
 Choose the image matching your handheld. Both are experimental and use separate boot and root labels.
 
-- **[Hackberry Pi CM5 Q20](../modules/hardware/hackberry-cm5/)** uses the stock Pi kernel, a 720×720 touch display and Bluetooth audio. The desktop has a compact bar with Bluetooth, audio, network and power controls. The brightness button is hardware-controlled. Use the [Q20 settings](hackberry/) for display and keyboard changes.
+- **[Hackberry Pi CM5 Q20](../modules/hardware/hackberry-cm5/)** uses the stock Pi kernel, a 720×720 touch display and Bluetooth audio. Hover just left of the clock to reveal inactive indicators. Click the coffee cup to toggle Stay Awake. Open Display between Network and Power or press **Super+Ctrl+D**. Use the physical brightness button on the Q20. Use the [Q20 settings](hackberry/) for display and keyboard changes.
 - **[uConsole CM5 Lite with the HackerGadgets AIO V2](../modules/hardware/uconsole-cm5/)** adds the rotated panel, analog audio and accessory controls. The original AIO has different wiring. For other boards, start with the [console image or carrier module](../modules/hardware/uconsole-cm5/) and leave the V2 outputs disabled.
 
 [Nixarchy](https://github.com/olafkfreund/nixarchy/releases/tag/v4.6.1-3) packages Omarchy 4.6.1 for NixOS. The session uses Omarchy's Quickshell menu, app grid, bar, theme picker and lock screen. [omarchy.nix](omarchy.nix) selects the session and applications. [handheld.nix](handheld.nix) shares the login fixes, graphics choices, terminal and initial theme. [uconsole.nix](uconsole.nix) adds the board menu and widget only to the uConsole image. Neither the appliance flake nor the console images import this desktop.
