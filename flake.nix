@@ -11,7 +11,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Shared Pi platform for the appliances and uConsole image.
+    # Shared Pi platform for the appliances and handheld images.
     # Pin to a tagged release, NEVER track main/develop.
     nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/v1.20261209.0";
 
@@ -102,7 +102,12 @@
           ] ++ modules;
         };
 
-      # A standalone image, outside the appliance fleet and its shared key.
+      # Standalone images, outside the appliance fleet and its shared key.
+      hackberry = nixos-raspberrypi.lib.nixosSystem {
+        inherit nixpkgs;
+        trustCaches = false;
+        modules = [ ./hosts/hackberry-cm5 ];
+      };
       uconsole = nixos-raspberrypi.lib.nixosSystem {
         inherit nixpkgs;
         trustCaches = false;
@@ -111,6 +116,7 @@
       uconsoleAio = uconsole.extendModules { modules = [ ./hosts/uconsole-cm5/aio-v2.nix ]; };
     in {
       packages.aarch64-linux = {
+        hackberry-cm5 = hackberry.config.system.build.sdImage;
         uconsole-cm5-kernel = uconsole.config.boot.kernelPackages.kernel;
         uconsole-cm5 = uconsole.config.system.build.sdImage;
         uconsole-cm5-aio-v2 = uconsoleAio.config.system.build.sdImage;
@@ -138,6 +144,7 @@
         };
       };
 
+      checks.aarch64-linux.hackberry-cm5 = import ./.github/ci/hackberry-cm5.nix { host = hackberry; };
       checks.aarch64-linux.uconsole-cm5 =
         import ./.github/ci/uconsole-cm5.nix { host = uconsole; };
       checks.aarch64-linux.uconsole-aio-v2 = import ./.github/ci/uconsole-aio-v2.nix {

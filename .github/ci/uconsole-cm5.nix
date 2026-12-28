@@ -12,7 +12,7 @@ let
   sshKeyFiles = config.systemd.services.sshd.unitConfig.ConditionFileNotEmpty or [ ];
   wifiCheck = import ./wireless-firmware.nix {
     inherit host;
-    source = pkgs.callPackage ../../hosts/uconsole-cm5/wireless-firmware.nix { };
+    source = pkgs.callPackage ../../hosts/handheld/wireless-firmware.nix { };
   };
 in
 assert lib.assertMsg
