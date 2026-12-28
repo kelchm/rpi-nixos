@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "handheld.keys",
+  "name": "Keyboard guide",
+  "version": "1.0.0",
+  "description": "Explore the keys and layers of a programmable keyboard.",
+  "kinds": ["overlay", "bar-widget"],
+  "entryPoints": { "overlay": "Guide.qml", "barWidget": "GuideButton.qml" },
+  "barWidget": {
+    "displayName": "Keyboard guide",
+    "category": "Hardware",
+    "defaultSection": "right",
+    "allowMultiple": false
+  }
+}

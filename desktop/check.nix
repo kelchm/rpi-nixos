@@ -20,6 +20,7 @@ assert lib.assertMsg
 assert lib.assertMsg
   (isUC || (!(config.hardware ? uconsole)
     && !(user.programs.nixarchy.plugins ? "uconsole.accessories")
+    && user.programs.nixarchy.plugins ? "handheld.keys"
     && config.hardware.bluetooth.enable))
   "Keep Hackberry Bluetooth without the uConsole peripherals.";
 assert lib.assertMsg
@@ -78,8 +79,12 @@ pkgs.runCommand "check-${name}-omarchy" {
     grep -F 'zitaotech-hackberrypiq20' "$HOME/.config/hypr/input.lua"
     grep -F 'size = { 660, 580 }' "$OMARCHY_PATH/default/hypr/apps/system.lua"
     grep -Fx 'pad=5x5' "$HOME/.config/foot/foot.ini"
-    jq -e '[.bar.layout.right[].id] == ["omarchy.bluetooth", "omarchy.audio", "omarchy.network", "omarchy.power"]' \
+    jq -e '[.bar.layout.right[].id] == ["omarchy.bluetooth", "omarchy.audio", "omarchy.network", "omarchy.power", "handheld.keys"]' \
       "$HOME/.config/omarchy/shell.json"
+    grep -F 'require("default.hypr.handheld-keys")' "$OMARCHY_PATH/default/hypr/omarchy.lua"
+    grep -F 'nixarchy-plugin handheld.keys' "$OMARCHY_PATH/default/hypr/handheld-keys.lua"
+    sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
+      jq -e '."trigger.hardware.keyboard-guide".action == "nixarchy-plugin handheld.keys"'
     test ! -e "$systemPath/bin/uconsole-aio"
   fi
   test -x "$systemPath/bin/nixarchy-plugin"

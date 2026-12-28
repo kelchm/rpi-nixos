@@ -34,6 +34,7 @@ On both built-in keyboards **left Alt acts as Super** in the desktop. External k
 | Super+Space | Search the Omarchy menu |
 | Super+Alt+Space | Browse apps |
 | Super+K | Show shortcuts |
+| Super+H | [Keyboard guide](../pkgs/omarchy-keyboard-guide/) on Hackberry |
 | Super+U | Open **uConsole Accessories** (uConsole only) |
 | Super+Enter | Open Foot |
 | Super+Shift+B / F / N | Chromium / Folio / Neovim |
@@ -41,6 +42,19 @@ On both built-in keyboards **left Alt acts as Super** in the desktop. External k
 | Super+Ctrl+T | Choose a theme |
 | Super+Ctrl+L | Lock the session |
 | Super+Q | Close the active window |
+
+### Hackberry keyboard profiles
+
+On the Q20 desktop, hold the key immediately left of Space and press **H**. You can also tap the keyboard icon. The [guide](../pkgs/omarchy-keyboard-guide/) accepts a local Vial export and follows the desktop Alt/Super swap.
+
+The stock `hackberry-cm5` image assumes the factory keyboard layout. For a Q20 that already uses the [SpaceFN map](hackberry/spacefn.jq), build the matching desktop from the repository root. Use a separate output link because both profiles use the same image filename.
+
+```sh
+nix build --accept-flake-config --no-update-lock-file --out-link result-spacefn \
+  ./desktop#nixosConfigurations.hackberry-cm5-spacefn.config.system.build.sdImage
+```
+
+In this profile, holding Space and tapping its left or right neighbor sends F13 or F14. Only the built-in Q20 gets the corresponding previous/next workspace actions. The keyboard itself supplies Space+W/A/S/D for arrows and Space+Q/E for Home/End. Rebuild an installed SpaceFN host with `./desktop#hackberry-cm5-spacefn` to retain these bindings. Neither profile writes to the keyboard.
 
 ### uConsole accessories
 

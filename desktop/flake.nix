@@ -33,6 +33,7 @@
         modules = [ ./omarchy.nix ] ++ modules;
       };
       hackberry = mkHandheld [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
+      spacefn = hackberry.extendModules { modules = [ ./hackberry/spacefn.nix ]; };
       uconsole = mkHandheld [
         (base.outPath + "/hosts/uconsole-cm5")
         (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
@@ -40,6 +41,7 @@
       ];
     in {
       nixosConfigurations.hackberry-cm5 = hackberry;
+      nixosConfigurations.hackberry-cm5-spacefn = spacefn;
       nixosConfigurations.uconsole-cm5 = uconsole;
       packages.aarch64-linux = {
         hackberry-cm5 = hackberry.config.system.build.sdImage;
@@ -48,8 +50,17 @@
         uconsole-cm5-system = uconsole.config.system.build.toplevel;
       };
       checks.aarch64-linux = {
+        hackberry-cm5-spacefn = import ./check.nix { inherit base; host = spacefn; name = "hackberry"; };
         hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
         uconsole-cm5 = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
+        keyboard-guide =
+          let
+            plugin = host: host.config.home-manager.users.nixos.programs.nixarchy.plugins."handheld.keys".src;
+          in hackberry.pkgs.runCommand "check-keyboard-guide" { } ''
+            ${hackberry.pkgs.python3}/bin/python3 -I ${./test-keyboard-guide.py} \
+              ${plugin hackberry} ${plugin spacefn}
+            touch "$out"
+          '';
         uconsole-accessories = uconsole.pkgs.runCommand "check-uconsole-accessories" {
           nativeBuildInputs = [ uconsole.pkgs.quickjs ];
         } ''

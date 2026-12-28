@@ -1,6 +1,11 @@
 { name, panel, keyboard, shell, window, wideWindow, extraSetup }:
-{ lib, pkgs, nixarchy, ... }:
+{ config, lib, pkgs, nixarchy, ... }:
 let
+  keys = config.programs.handheldKeys;
+  guideBindings = pkgs.writeText "keyboard-guide.lua" (lib.optionalString (keys.shortcut != null) ''
+
+    o.bind("${keys.shortcut}", "Keyboard guide", "nixarchy-plugin handheld.keys")
+  '' + "\n" + keys.bindings + "\n");
   # The CM5 exposes desktop GL 3.1. Keep V3D for the compositor and apps,
   # but use Mesa software rendering for Ghostty's own OpenGL context.
   ghostty = pkgs.symlinkJoin {
@@ -62,6 +67,13 @@ let
       cat ${keyboard} >> "$root/config/hypr/input.lua"
       ${extraSetup}
       ${pkgs.jq}/bin/jq -f ${shell} "$root/config/omarchy/shell.json" > shell.json
+      ${lib.optionalString keys.enable ''
+        # Load before the editable hypr.bindings module on every session.
+        cp ${guideBindings} "$root/default/hypr/handheld-keys.lua"
+        echo 'require("default.hypr.handheld-keys")' >> "$root/default/hypr/omarchy.lua"
+        ${pkgs.jq}/bin/jq '.bar.layout.right += [{id: "handheld.keys"}]' shell.json > guide.json
+        mv guide.json shell.json
+      ''}
       install -m 644 shell.json "$root/config/omarchy/shell.json"
       echo foot.desktop > "$root/config/xdg-terminals.list"
       cat > "$root/config/mimeapps.list" <<'MIME'
@@ -76,6 +88,8 @@ let
   });
 in
 {
+  imports = [ ./keyboard-guide.nix ];
+
   # The host forces the console image name at priority 50.
   image.baseName = lib.mkOverride 40 "nixos-${name}-cm5-omarchy";
   boot.kernelPackages = pkgs.linuxPackages_rpi5;
