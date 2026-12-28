@@ -97,4 +97,4 @@ The CM5's V3D driver exposes desktop OpenGL 3.1. [Ghostty 1.4.0 requires OpenGL 
 
 The uConsole [analog audio module](../modules/hardware/uconsole-cm5/audio/) supplies speaker and jack playback through one output, **uConsole**. Lower it before connecting headphones. The CM5 path provides no microphone. Dictation requires a separate input device.
 
-Some upstream shortcuts and menu entries require additional applications or a local Nixarchy configuration. The distributed image includes no repository checkout.
+Some upstream shortcuts and menu entries require additional applications. Nixarchy’s **Install → Apply changes** needs a writable flake that imports its generated selection. The image ships without that checkout. Selecting an app queues it in the home directory, but Apply cannot install it on a fresh card. Changing permissions on `/etc/nixos` alone will not provide a configuration. Use the rebuild instructions above for changes to the image profile.
