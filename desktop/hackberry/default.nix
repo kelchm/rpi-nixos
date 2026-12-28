@@ -1,6 +1,7 @@
 { ... }:
 {
   imports = [
+    ./guide.nix
     (import ../handheld.nix {
       name = "hackberry";
       panel = ./panel.lua;

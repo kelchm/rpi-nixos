@@ -44,7 +44,9 @@ jobs:
       - name: Evaluate the optional Omarchy session and recovery settings
         run: |
           nix flake check ./desktop --no-build --no-update-lock-file
-          nix build --no-link --no-update-lock-file ./desktop#checks.aarch64-linux.uconsole-accessories
+          nix build --no-link --no-update-lock-file \
+            ./desktop#checks.aarch64-linux.uconsole-accessories \
+            ./desktop#checks.aarch64-linux.keyboard-guide
 
       - name: Smoke test the ARM64 aircraft map
         run: |
