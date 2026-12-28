@@ -1,5 +1,5 @@
 { name, panel, keyboard, shell, window, wideWindow, extraSetup }:
-{ config, lib, pkgs, nixarchy, ... }:
+{ config, lib, pkgs, handheldUser, nixarchy, ... }:
 let
   keys = config.programs.handheldKeys;
   guideBindings = pkgs.writeText "keyboard-guide.lua" (lib.optionalString (keys.shortcut != null) ''
@@ -111,7 +111,7 @@ in
   programs.hyprland.package = lib.mkForce pkgs.hyprland;
   programs.hyprland.portalPackage = lib.mkForce pkgs.xdg-desktop-portal-hyprland;
   programs.nixarchy.package = omarchy;
-  home-manager.users.nixos = { lib, ... }: {
+  home-manager.users.${handheldUser} = { lib, ... }: {
     programs.nixarchy.package = omarchy;
     # These two defaults live in mutable state. Set them before the first
     # theme generation and preserve later changes made through the menu.

@@ -23,23 +23,33 @@
     ];
   };
 
-  outputs = { base, nixarchy, ... }:
+  outputs = { self, base, nixarchy, ... }:
     let
       inherit (base.inputs) nixpkgs nixos-raspberrypi;
-      mkHandheld = modules: nixos-raspberrypi.lib.nixosSystem {
+      mkHandheld = handheldUser: modules: nixos-raspberrypi.lib.nixosSystem {
         inherit nixpkgs;
         trustCaches = false;
-        specialArgs = { inherit nixarchy; };
+        specialArgs = { inherit nixarchy handheldUser; };
         modules = [ ./omarchy.nix ] ++ modules;
       };
-      hackberry = mkHandheld [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
+      hackberry = mkHandheld "nixos" [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
       spacefn = hackberry.extendModules { modules = [ ./hackberry/spacefn.nix ]; };
-      uconsole = mkHandheld [
+      uconsole = mkHandheld "nixos" [
         (base.outPath + "/hosts/uconsole-cm5")
         (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
         ./uconsole.nix
       ];
     in {
+      lib.mkHackberryInstall = { user, luksUUID, firmwareUUID, spaceFN ? false, modules ? [ ] }:
+        assert builtins.match "[a-z_][a-z0-9_-]*" user != null && user != "root";
+        assert builtins.match "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}" luksUUID != null;
+        assert builtins.match "[A-F0-9]{4}-[A-F0-9]{4}" firmwareUUID != null;
+        mkHandheld user ([
+          (base.outPath + "/hosts/hackberry-cm5")
+          ./hackberry
+          (import ./installed.nix { inherit luksUUID firmwareUUID; })
+        ] ++ nixpkgs.lib.optional spaceFN ./hackberry/spacefn.nix ++ modules);
+
       nixosConfigurations.hackberry-cm5 = hackberry;
       nixosConfigurations.hackberry-cm5-spacefn = spacefn;
       nixosConfigurations.uconsole-cm5 = uconsole;
@@ -53,6 +63,10 @@
         hackberry-cm5-spacefn = import ./check.nix { inherit base; host = spacefn; name = "hackberry"; };
         hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
         uconsole-cm5 = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
+        hackberry-installed = import ./check-installed.nix {
+          inherit hackberry;
+          inherit (self.lib) mkHackberryInstall;
+        };
         encrypted-login = import ./check-login.nix { host = spacefn; source = nixarchy.inputs.omarchy; };
         keyboard-guide =
           let
