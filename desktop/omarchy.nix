@@ -1,11 +1,11 @@
 { config, lib, pkgs, nixarchy, ... }:
 {
-  imports = [ nixarchy.nixosModules.nixarchy ];
+  imports = [ nixarchy.nixosModules.nixarchy ./encrypted-login.nix ];
 
   programs.nixarchy = {
     enable = true;
     user = "nixos";
-    displayManagerBackend = "greetd";
+    displayManagerBackend = lib.mkDefault "greetd";
     greeterThemeUser = "nixos";
     preinstalls = false;
     apps.omacalc.enable = true;
@@ -51,10 +51,10 @@
   # The greeter owns VT1. Keep a normal login on VT2, including if the
   # compositor can't start, and wait for the card's local password setup.
   systemd.targets.getty.wants = [ "getty@tty2.service" ];
-  systemd.services.greetd = {
+  systemd.services.greetd = lib.mkIf config.services.greetd.enable {
     after = [ "home-manager-nixos.service" ];
   };
-  services.displayManager.autoLogin.enable = false;
+  services.displayManager.autoLogin.enable = lib.mkDefault false;
   services.upower.enable = true;
   services.avahi.enable = false;
   services.printing.enable = false;

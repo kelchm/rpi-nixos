@@ -45,6 +45,7 @@ jobs:
         run: |
           nix flake check ./desktop --no-build --no-update-lock-file
           nix build --no-link --no-update-lock-file \
+            ./desktop#checks.aarch64-linux.encrypted-login \
             ./desktop#checks.aarch64-linux.uconsole-accessories \
             ./desktop#checks.aarch64-linux.keyboard-guide
 

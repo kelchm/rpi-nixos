@@ -44,6 +44,12 @@ let
   omarchy = desktop.overrideAttrs (old: {
     postInstall = (old.postInstall or "") + (import ./login.nix { inherit pkgs; }) + ''
       root="$out/share/omarchy"
+      ${lib.optionalString config.programs.handheldLogin.enable ''
+        patch --fuzz=0 -d "$root/bin" -p1 < ${./drive-password.patch}
+        substituteInPlace "$root/bin/omarchy-drive-password" \
+          --replace-fail '@pamtester@' '${lib.getExe pkgs.pamtester}' \
+          --replace-fail '@owner@' ${lib.escapeShellArg (lib.escapeShellArg config.programs.nixarchy.user)}
+      ''}
       # The greeter reads its own Lua configuration before login.
       cat ${panel} >> "$root/default/splash/greeter.lua"
       # Keep title bars and bottom controls on the handheld panel.
@@ -92,6 +98,10 @@ in
 
   # The host forces the console image name at priority 50.
   image.baseName = lib.mkOverride 40 "nixos-${name}-cm5-omarchy";
+  # An installed root already has an account and a partition layout. The
+  # removable card's password prompt would contend with SDDM for tty1.
+  sdImage.expandOnBoot = lib.mkIf config.programs.handheldLogin.enable false;
+  systemd.services."${name}-password".enable = lib.mkIf config.programs.handheldLogin.enable false;
   boot.kernelPackages = pkgs.linuxPackages_rpi5;
   # Retain the console recovery build through several desktop updates.
   boot.loader.raspberry-pi.configurationLimit = lib.mkDefault 6;
@@ -107,6 +117,16 @@ in
     # theme generation and preserve later changes made through the menu.
     home.activation.handheldDefaults =
       lib.hm.dag.entryBetween [ "nixarchySeed" ] [ "writeBoundary" ] ''
+        ${lib.optionalString config.programs.handheldLogin.enable ''
+          # Set the Secret Service alias before the desktop can seed a
+          # different default. Never redirect an existing collection.
+          keyrings="$HOME/.local/share/keyrings"
+          if [[ ! -e "$keyrings/default" && ! -L "$keyrings/default" ]] &&
+             ! compgen -G "$keyrings/*.keyring" >/dev/null; then
+            run mkdir -p -m 700 "$keyrings"
+            run ${pkgs.coreutils}/bin/cp -n ${pkgs.writeText "default-keyring" "login\n"} "$keyrings/default"
+          fi
+        ''}
         state="$HOME/.local/state/omarchy"
         run mkdir -p "$state"/{defaults,theme-backgrounds}
         if [[ ! -e "$state/defaults/editor" ]]; then
