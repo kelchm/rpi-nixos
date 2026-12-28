@@ -1,34 +1,40 @@
-# Omarchy on the uConsole CM5
+# Omarchy on CM5 handhelds
 
-This experimental microSD image targets the **CM5 Lite with the HackerGadgets AIO V2**. The original AIO has different wiring. For other boards, start with the [console image or carrier module](../modules/hardware/uconsole-cm5/) and leave the V2 outputs disabled.
+Choose the image matching your handheld. Both are experimental and use separate boot and root labels.
 
-[Nixarchy](https://github.com/olafkfreund/nixarchy/releases/tag/v4.6.1-3) packages Omarchy 4.6.1 for NixOS. The session uses Omarchy's Quickshell menu, app grid, bar, theme picker and lock screen. [omarchy.nix](omarchy.nix) selects the session and applications. [uconsole.nix](uconsole.nix) adapts them to the handheld. Neither the appliance flake nor the console images import this desktop.
+- **[Hackberry Pi CM5 Q20](../modules/hardware/hackberry-cm5/)** uses the stock Pi kernel, a 720×720 touch display and Bluetooth audio. The desktop has a compact bar with Bluetooth, audio, network and power controls. The brightness button is hardware-controlled. Use the [Q20 settings](hackberry/) for display and keyboard changes.
+- **[uConsole CM5 Lite with the HackerGadgets AIO V2](../modules/hardware/uconsole-cm5/)** adds the rotated panel, analog audio and accessory controls. The original AIO has different wiring. For other boards, start with the [console image or carrier module](../modules/hardware/uconsole-cm5/) and leave the V2 outputs disabled.
+
+[Nixarchy](https://github.com/olafkfreund/nixarchy/releases/tag/v4.6.1-3) packages Omarchy 4.6.1 for NixOS. The session uses Omarchy's Quickshell menu, app grid, bar, theme picker and lock screen. [omarchy.nix](omarchy.nix) selects the session and applications. [handheld.nix](handheld.nix) shares the login fixes, graphics choices, terminal and initial theme. [uconsole.nix](uconsole.nix) adds the board menu and widget only to the uConsole image. Neither the appliance flake nor the console images import this desktop.
 
 ## Build and sign in
 
 Run from the repository root with a recent Nix with flakes enabled and an `aarch64-linux` builder. Keep the parent checkout available because the desktop flake imports it by relative path.
 
 ```sh
-nix flake check ./desktop --all-systems --no-build --no-update-lock-file
-nix build --no-link --no-update-lock-file ./desktop#checks.aarch64-linux.uconsole-cm5
-nix build --no-update-lock-file ./desktop#packages.aarch64-linux.uconsole-cm5
-zstd -d result/sd-image/nixos-uconsole-cm5-omarchy.img.zst -o uconsole.img
+device=hackberry-cm5  # or uconsole-cm5
+nix flake check ./desktop --all-systems --no-build --accept-flake-config --no-update-lock-file
+nix build --no-link --accept-flake-config --no-update-lock-file ./desktop#checks.aarch64-linux.$device
+nix build --accept-flake-config --no-update-lock-file ./desktop#packages.aarch64-linux.$device
+zstd -d result/sd-image/nixos-$device-omarchy.img.zst -o "$device.img"
 ```
 
-1. Use a spare card with room to expand. Follow the [carrier instructions](../modules/hardware/uconsole-cm5/#build-and-try-the-image) for flashing, antenna selection and boot order. A bootable NVMe drive may take priority. A one-time SD boot leaves that preference intact.
+1. Write `hackberry-cm5.img` or `uconsole-cm5.img` from the command above to a spare card with room to expand. Use the desktop image when following the [Hackberry](../modules/hardware/hackberry-cm5/) or [uConsole](../modules/hardware/uconsole-cm5/#build-and-try-the-image) instructions for flashing, antenna selection and boot order. A bootable NVMe drive may take priority. A one-time SD boot leaves that preference intact.
 2. Set a password for `nixos` at the first console prompt. Enter that password again at the graphical login on tty1. The card ships without a Wi-Fi profile or SSH key. Join Wi-Fi in the network menu or with `nmtui`. SSH is key-only and waits for an authorized key.
-3. For a text login, use **Ctrl+Alt+F2**. Return with **Ctrl+Alt+F1**. Inside the desktop use **right Alt** on the built-in keyboard and use the Fn layer for the function keys. The desktop remapping does not apply to the greeter or text consoles. Leaving the greeter clears any partly typed password.
+3. For a text login, use **Ctrl+Alt+F2**. Return with **Ctrl+Alt+F1**. On the uConsole desktop use **right Alt** and the Fn layer for the function keys. Keep a USB keyboard available for rescue shortcuts if a built-in layout lacks those keys. The desktop remapping does not apply to the greeter or text consoles. Leaving the greeter clears any partly typed password.
+
+**If the Hackberry keyboard and trackpad both stop responding**, check the [left red keyboard switch](https://github.com/ZitaoTech/HackberryPiCM5/blob/main/Troubleshoot/README.md). It routes both devices between the CM5 and the external USB-C port. Toggle it, wait a few seconds and try moving the pointer. Once the pointer returns, type your password at the existing prompt. You can check for both inputs over SSH with `grep HACKBerryPiQ20 /proc/bus/input/devices`.
 
 ## Find your way around
 
-On the built-in keyboard **left Alt acts as Super** and Caps Lock acts as Ctrl. External keyboards keep their own Super key. The greeter and session both rotate DSI-2 to landscape. At 1.25× scale the 1280×720 panel has 1024×576 logical pixels.
+On both built-in keyboards **left Alt acts as Super** in the desktop. External keyboards keep their usual mapping. Hackberry uses DPI-1 at native scale. On the uConsole, Caps Lock also acts as Ctrl, and both the greeter and session rotate DSI-2 to landscape. At 1.25× scale the 1280×720 panel has 1024×576 logical pixels.
 
 | Shortcut | Action |
 | --- | --- |
 | Super+Space | Search the Omarchy menu |
 | Super+Alt+Space | Browse apps |
 | Super+K | Show shortcuts |
-| Super+U | Open **uConsole Accessories** |
+| Super+U | Open **uConsole Accessories** (uConsole only) |
 | Super+Enter | Open Foot |
 | Super+Shift+B / F / N | Chromium / Folio / Neovim |
 | Super+Shift+Q / W / T | Omacalc / Omawrite / btop |
@@ -36,17 +42,21 @@ On the built-in keyboard **left Alt acts as Super** and Caps Lock acts as Ctrl. 
 | Super+Ctrl+L | Lock the session |
 | Super+Q | Close the active window |
 
+### uConsole accessories
+
 Click the **radio tower** in the bar, use **Super+U** or choose **Trigger → Hardware → uConsole Accessories**. Right-click the widget or press **I** in the popover to [change its icon](../pkgs/omarchy-uconsole-accessories/#choose-an-icon). Arrow keys or J/K move between switches. Space toggles the selected output. Turning off USB asks for confirmation because it can disconnect the internal Wi-Fi adapter. USB starts off. The external RTC is independent of the switches.
 
 The [Omarchy widget](../pkgs/omarchy-uconsole-accessories/) uses the [same Linux controls](../modules/hardware/uconsole-cm5/aio-v2/) as the CLI and the optional GTK app. To keep the standalone app as well, set `programs.uconsole-aio-panel.enable = true;` in your host configuration. The console image still includes it by default.
 
-### Upgrading an existing desktop
+### Upgrading an existing uConsole desktop
 
 Home Manager installs the plugin, and fresh homes get its bar entry and shortcut. For an existing home, enable it in **Setup → Plugins** or run `omarchy plugin enable uconsole.accessories --section right`. In `~/.config/hypr/bindings.lua`, replace the old Super+U line with [the current binding](bindings.lua). Remove the old app's dock pin if you no longer install it. Any later changes to the bar layout remain yours.
 
+### Login theme
+
 The login and progress screens use the same accent. The first boot defaults to Tokyo Night blue. Changing themes updates the login palette for the next greeter. [login.nix](login.nix) also routes startup messages to the journal, where they remain available with `journalctl -b -t omarchy-greeter -t omarchy-session`. There can be a short blank frame when the desktop takes over the display.
 
-To pin only the wordmark to a fixed color on both screens, add the following inside the package's `postInstall` in [uconsole.nix](uconsole.nix), after the `root` assignment, and rebuild. Substitute the same hex color on both lines.
+To pin only the wordmark to a fixed color on both screens, add the following inside the package's `postInstall` in [handheld.nix](handheld.nix), after the `root` assignment, and rebuild. Substitute the same hex color on both lines.
 
 ```sh
 substituteInPlace "$root/default/splash/ui/Splash.qml" \
@@ -57,7 +67,7 @@ substituteInPlace "$root/shell/startup-cover.qml" \
 
 ## Updates and recovery
 
-The desktop uses NixOS generations. Keep a checkout of this repository for system changes. From its root, `nix build --no-update-lock-file ./desktop#packages.aarch64-linux.uconsole-cm5-system` builds the system without producing an image. On a matching installed card, use `sudo nixos-rebuild switch --flake ./desktop#uconsole-cm5` from a text console after logging out of the desktop. Reboot to load new AIO or audio overlays. Check the device's boot order before rebooting.
+The desktop uses NixOS generations. Keep a checkout of this repository for system changes. With `device` set as above, `nix build --accept-flake-config --no-update-lock-file ./desktop#packages.aarch64-linux.$device-system` builds the system without producing an image. On a matching installed card, use `sudo nixos-rebuild switch --flake ./desktop#$device` from a text console after logging out of the desktop. Reboot to load new AIO or audio overlays. Check the device's boot order before rebooting.
 
 Use tty2 and `sudo nixos-rebuild list-generations` to inspect installed generations. If a previous generation worked, `sudo nixos-rebuild switch --rollback` switches back. A new card has no previous generation. Keep another bootable medium available.
 
@@ -65,12 +75,12 @@ Home Manager seeds editable settings on first use. Rebuilding or rolling back th
 
 ## Hardware limits
 
-The power panel shows the [battery driver's percentage](../modules/hardware/uconsole-cm5/#battery-percentage). A dash means the pack size or remaining time is unknown. The AXP driver can report a percentage without measuring usable energy in watt-hours.
+The Hackberry MAX17048 can report an unknown charge state. On the uConsole the power panel shows the [battery driver's percentage](../modules/hardware/uconsole-cm5/#battery-percentage). A dash means the pack size or remaining time is unknown. The AXP driver can report a percentage without measuring usable energy in watt-hours.
 
 Foot is the default terminal. Choose **Setup → Defaults → Terminal** or run `omarchy default terminal alacritty` for a GPU-accelerated terminal using OpenGL ES. The other installed choices are `ghostty` and `foot`. All three follow the active theme.
 
 The CM5's V3D driver exposes desktop OpenGL 3.1. [Ghostty 1.4.0 requires OpenGL 4.3](https://github.com/ghostty-org/ghostty/blob/v1.4.0/src/renderer/OpenGL.zig#L35). Ghostty runs with Mesa software rendering. Its wrapper restores hardware rendering for child shells. Hyprland uses V3D.
 
-The [analog audio module](../modules/hardware/uconsole-cm5/audio/) supplies speaker and jack playback through one output, **uConsole**. Lower it before connecting headphones. The CM5 path provides no microphone. Dictation requires a separate input device.
+The uConsole [analog audio module](../modules/hardware/uconsole-cm5/audio/) supplies speaker and jack playback through one output, **uConsole**. Lower it before connecting headphones. The CM5 path provides no microphone. Dictation requires a separate input device.
 
 Some upstream shortcuts and menu entries require additional applications or a local Nixarchy configuration. The distributed image includes no repository checkout.
