@@ -1,4 +1,5 @@
-{ pkgs, ... }:
+name:
+{ config, lib, pkgs, ... }:
 {
   # These locked initial values are used only when creating the accounts.
   # Mutable users let the locally chosen password survive the next boot.
@@ -9,8 +10,8 @@
     extraGroups = [ "wheel" "networkmanager" "video" ];
   };
 
-  systemd.services.uconsole-password = {
-    description = "Set the local uConsole password";
+  systemd.services."${name}-password" = {
+    description = "Set the local ${name} password";
     wantedBy = [ "getty.target" ];
     before = [ "getty@tty1.service" ];
     # Wait for host key generation so its status line cannot interrupt passwd.
@@ -19,10 +20,10 @@
       "systemd-user-sessions.service"
       "sshd-keygen.service"
     ];
-    unitConfig.ConditionPathExists = "!/var/lib/uconsole/password-set";
+    unitConfig.ConditionPathExists = "!/var/lib/${name}/password-set";
     serviceConfig = {
       Type = "oneshot";
-      StateDirectory = "uconsole";
+      StateDirectory = name;
       StandardInput = "tty";
       StandardOutput = "tty";
       StandardError = "tty";
@@ -39,9 +40,15 @@
       until ${pkgs.shadow}/bin/passwd nixos; do
         sleep 1
       done
-      touch /var/lib/uconsole/password-set
+      touch /var/lib/${name}/password-set
     '';
   };
+  # Preserve the original per-device marker across image upgrades.
+  systemd.services.greetd = lib.mkIf config.services.greetd.enable {
+    after = [ "${name}-password.service" ];
+    unitConfig.ConditionPathExists = "/var/lib/${name}/password-set";
+  };
+
   services.getty.helpLine = "Log in as nixos. Use nmtui to join a wireless network.";
 
   # No listener until the operator has provisioned a public key locally.

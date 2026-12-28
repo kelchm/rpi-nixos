@@ -22,7 +22,7 @@ zstd -d result/sd-image/nixos-uconsole-cm5.img.zst -o uconsole.img
 
 The first build compiles a Pi kernel. To build just the kernel and modules, use `nix build --accept-flake-config --no-update-lock-file '.#packages.aarch64-linux.uconsole-cm5-kernel^out,modules'`. The image uses the platform pin and cached build inputs described in the [platform guide](../../../docs/platform-and-updates.md).
 
-1. Back up the current installation. Write `uconsole.img` to a **spare** microSD card using the custom-image option in Raspberry Pi Imager. Skip OS customization. The image expands its root partition on first boot. Never put the appliance fleet key on this card.
+1. Back up the current installation. Write `uconsole.img` to a **spare** microSD card using the custom-image option in Raspberry Pi Imager. Skip OS customization. The image expands its root partition on first boot. Never put the appliance fleet key on this card. Never connect two cards or drives made from the same device's images at once. Linux finds them by label and could mount the wrong one.
 2. Check the [boot order](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#BOOT_ORDER) before testing. A bootable NVMe drive can take priority over SD. Select the card [for one boot](#try-the-card-once-from-an-nvme-installation), or disconnect the original drive with power removed. Attach the external Wi-Fi antenna before powering on. The reference image selects it with `ant2`.
 3. On the built-in console, set a password for `nixos`. Log in with that password. Use `sudo` for administration. If the setup prompt was interrupted, reboot the test card.
 4. Check the mounted filesystems before changing anything. Expect `UC_ROOT` and `UC_BOOT` on the test media. Run `nmtui` to join a network.

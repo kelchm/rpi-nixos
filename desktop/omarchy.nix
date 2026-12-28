@@ -51,8 +51,7 @@
   # compositor can't start, and wait for the card's local password setup.
   systemd.targets.getty.wants = [ "getty@tty2.service" ];
   systemd.services.greetd = {
-    after = [ "uconsole-password.service" "home-manager-nixos.service" ];
-    unitConfig.ConditionPathExists = "/var/lib/uconsole/password-set";
+    after = [ "home-manager-nixos.service" ];
   };
   services.displayManager.autoLogin.enable = false;
   services.upower.enable = true;

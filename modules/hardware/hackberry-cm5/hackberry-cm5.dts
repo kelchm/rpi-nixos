@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//
+// Based on hackberrypi.dts from https://github.com/ZitaoTech/HackberryPiCM5,
+// which is available under the MIT License:
+//
+// Copyright (c) 2025 Zitao
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+/dts-v1/;
+/plugin/;
+
+// Q20, 720x720 DPI panel. Put both clients on the same GPIO bus at
+// creation time so the gauge does not depend on firmware overlay order.
+/ {
+    compatible = "brcm,bcm2712", "raspberrypi,5-compute-module";
+};
+
+&rp1_gpio {
+    touch_irq: hackberry-touch-irq {
+        pins = "gpio27";
+        function = "gpio";
+        bias-pull-up;
+    };
+};
+
+&dpi {
+    status = "okay";
+    pinctrl-names = "default";
+    pinctrl-0 = <&dpi_18bit_cpadhi_gpio0>;
+    port {
+        dpi_out: endpoint {
+            remote-endpoint = <&panel_in>;
+        };
+    };
+};
+
+&{/} {
+    i2c-gpio {
+        compatible = "i2c-gpio";
+        gpios = <&rp1_gpio 10 0>, <&rp1_gpio 11 0>;
+        i2c-gpio,delay-us = <4>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        touchscreen@48 {
+            compatible = "edt,edt-ft5406";
+            reg = <0x48>;
+            pinctrl-names = "default";
+            pinctrl-0 = <&touch_irq>;
+            interrupt-parent = <&gpio>;
+            interrupts = <27 2>; // falling edge
+            touchscreen-size-x = <720>;
+            touchscreen-size-y = <720>;
+        };
+
+        fuel-gauge@36 {
+            compatible = "maxim,max17048";
+            reg = <0x36>;
+        };
+    };
+
+    panel {
+        compatible = "panel-dpi";
+        width-mm = <72>;
+        height-mm = <72>;
+        bus-format = <0x1024>; // BGR666_1X24_CPADHI
+
+        panel-timing {
+            clock-frequency = <36832000>;
+            hactive = <720>;
+            hfront-porch = <44>;
+            hsync-len = <2>;
+            hback-porch = <46>;
+            hsync-active = <1>;
+            vactive = <720>;
+            vfront-porch = <16>;
+            vsync-len = <2>;
+            vback-porch = <18>;
+            vsync-active = <1>;
+            de-active = <1>;
+            pixelclk-active = <1>;
+        };
+
+        port {
+            panel_in: endpoint {
+                remote-endpoint = <&dpi_out>;
+            };
+        };
+    };
+};

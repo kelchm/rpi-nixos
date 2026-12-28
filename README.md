@@ -19,6 +19,10 @@ The compute-rack UPS and time server also probes network and home-lab services, 
 
 The standalone ADS-B fallback uses the office receiver's SDR, antenna, and FlightAware identity. Only one host may run piaware with that identity at a time. The [architecture guide](docs/architecture.md) maps these appliances to host definitions and explains the fallback constraint.
 
+## Hackberry Pi CM5 Q20
+
+The [experimental Hackberry image and standalone carrier module](modules/hardware/hackberry-cm5/) support a square DPI panel, touchscreen and MAX17048 gauge on the stock Pi kernel. The microSD image uses a local first-boot password and shares no appliance credentials.
+
 ## uConsole CM5
 
 The [experimental uConsole image and reusable hardware module](modules/hardware/uconsole-cm5/) are separate from the appliances. The image boots to a local console and prompts for a password on first use. It needs no fleet key. The first CM5 Lite hardware tests confirmed SD boot, built-in Wi-Fi and key-based SSH.
