@@ -28,6 +28,7 @@
       programs.nixarchy = {
         enable = true;
         defaultTheme = "tokyo-night";
+        defaultPluginSet.rebuild.src = lib.mkForce (pkgs.callPackage ./rebuild-panel.nix { inherit nixarchy; });
         defaultPlugins = {
           pkg = false;
           flatsnap = false;

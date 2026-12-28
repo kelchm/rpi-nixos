@@ -49,6 +49,7 @@ pkgs.runCommand "check-${name}-omarchy" {
   nativeBuildInputs = [ config.programs.hyprland.package pkgs.jq ];
   OMARCHY_PATH = desktop.tree;
   omarchyPackage = desktop.package;
+  rebuild = user.programs.nixarchy.plugins."nixarchy.rebuild".src;
   systemPath = config.system.path;
 } ''
   set -euo pipefail
@@ -60,6 +61,8 @@ pkgs.runCommand "check-${name}-omarchy" {
     Hyprland --verify-config --config "$OMARCHY_PATH/$lua" |& tee parser.log
     grep -F 'config ok' parser.log
   done
+  grep -F 'text: RebuildState.statusIcon' "$rebuild/Panel.qml"
+  grep -F 'text: RebuildState.statusIcon' "$rebuild/RebuildView.qml"
   ui="$OMARCHY_PATH/default/splash/ui"
   grep -F 'omarchy-graphical-launch omarchy-greeter' "$omarchyPackage/libexec/nixarchy-greetd"
   grep -F 'omarchy-graphical-launch", "omarchy-session"' "$ui/greeter.qml"
