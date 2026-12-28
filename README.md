@@ -21,7 +21,7 @@ The standalone ADS-B fallback uses the office receiver's SDR, antenna, and Fligh
 
 ## Hackberry Pi CM5 Q20
 
-The [experimental Hackberry image and standalone carrier module](modules/hardware/hackberry-cm5/) support a square DPI panel, touchscreen and MAX17048 gauge on the stock Pi kernel. The microSD image uses a local first-boot password and shares no appliance credentials.
+The [experimental Hackberry image and standalone carrier module](modules/hardware/hackberry-cm5/) support a square DPI panel, touchscreen and MAX17048 gauge on the stock Pi kernel. Choose a console or the [optional Omarchy desktop](desktop/). Both use a local first-boot password and share no appliance credentials.
 
 ## uConsole CM5
 

@@ -116,6 +116,7 @@
       uconsoleAio = uconsole.extendModules { modules = [ ./hosts/uconsole-cm5/aio-v2.nix ]; };
     in {
       packages.aarch64-linux = {
+        hackberry-cm5-kernel = hackberry.config.boot.kernelPackages.kernel;
         hackberry-cm5 = hackberry.config.system.build.sdImage;
         uconsole-cm5-kernel = uconsole.config.boot.kernelPackages.kernel;
         uconsole-cm5 = uconsole.config.system.build.sdImage;

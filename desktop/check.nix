@@ -1,6 +1,7 @@
-{ base, uconsole }:
+{ base, host, name }:
 let
-  inherit (uconsole) pkgs config;
+  inherit (host) pkgs config;
+  isUC = name == "uconsole";
   inherit (pkgs) lib;
   desktop = config.programs.nixarchy;
   user = config.home-manager.users.nixos;
@@ -8,18 +9,25 @@ let
   login = config.services.greetd;
 in
 assert lib.assertMsg
-  (config.boot.kernelPackages.kernel.drvPath == base.packages.aarch64-linux.uconsole-cm5-kernel.drvPath
-    && config.hardware.uconsole.aioV2.enable
-    && config.hardware.uconsole.audio.enable
+  (config.boot.kernelPackages.kernel.drvPath == base.packages.aarch64-linux."${name}-cm5-kernel".drvPath
     && config.boot.loader.raspberry-pi.bootloader == "kernel"
     && config.boot.loader.raspberry-pi.useGenerationDeviceTree)
-  "The desktop must keep the uConsole kernel, AIO controls and generation device trees.";
+  "The desktop must keep the carrier kernel and per-generation device trees.";
+assert lib.assertMsg
+  (!isUC || (config.hardware.uconsole.aioV2.enable
+    && config.hardware.uconsole.audio.enable))
+  "Keep the uConsole AIO controls and analog audio.";
+assert lib.assertMsg
+  (isUC || (!(config.hardware ? uconsole)
+    && !(user.programs.nixarchy.plugins ? "uconsole.accessories")
+    && config.hardware.bluetooth.enable))
+  "Keep Hackberry Bluetooth without the uConsole peripherals.";
 assert lib.assertMsg
   (login.enable && login.settings.default_session.service == "nixarchy-greetd-greeter"
     && !(login.settings ? initial_session) && !config.services.displayManager.autoLogin.enable
     && !config.security.pam.services.nixarchy-greetd.allowNullPassword
-    && config.systemd.services.greetd.unitConfig.ConditionPathExists == "/var/lib/uconsole/password-set"
-    && lib.elem "uconsole-password.service" config.systemd.services.greetd.after
+    && config.systemd.services.greetd.unitConfig.ConditionPathExists == "/var/lib/${name}/password-set"
+    && lib.elem "${name}-password.service" config.systemd.services.greetd.after
     && lib.elem "getty@tty2.service" config.systemd.targets.getty.wants
     && config.security.sudo.wheelNeedsPassword
     && config.services.openssh.enable && !ssh.PasswordAuthentication && !ssh.KbdInteractiveAuthentication
@@ -31,12 +39,12 @@ assert lib.assertMsg
   (desktop.enable && user.programs.nixarchy.enable
     && desktop.package.outPath == user.programs.nixarchy.package.outPath
     && desktop.menu.default == "omarchy"
-    && !config.programs.uconsole-aio-panel.enable
-    && user.programs.nixarchy.plugins ? "uconsole.accessories"
+    && (!isUC || (!config.programs.uconsole-aio-panel.enable
+      && user.programs.nixarchy.plugins ? "uconsole.accessories"))
     && desktop.apps.omacalc.enable && desktop.apps.omawrite.enable
     && !desktop.autoUpdate.enable && !desktop.binaryCaches)
   "The system and user session must share Omarchy and leave updates to NixOS.";
-pkgs.runCommand "check-uconsole-omarchy" {
+pkgs.runCommand "check-${name}-omarchy" {
   nativeBuildInputs = [ config.programs.hyprland.package pkgs.jq ];
   OMARCHY_PATH = desktop.tree;
   omarchyPackage = desktop.package;
@@ -56,12 +64,24 @@ pkgs.runCommand "check-uconsole-omarchy" {
   grep -F 'omarchy-graphical-launch", "omarchy-session"' "$ui/greeter.qml"
   grep -F 'visible: !activeVt || activeVt === myVt' "$ui/greeter.qml"
   grep -F 'Commons.Color.accent' "$OMARCHY_PATH/shell/startup-cover.qml"
-  sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
-    jq -e 'has("trigger.hardware") and (."trigger.hardware.uconsole" |
-      .icon == "󰐻" and .action == "nixarchy-plugin uconsole.accessories")'
-  jq -e '[.bar.layout.right[] | select(.id == "uconsole.accessories")] | length == 1' \
-    "$HOME/.config/omarchy/shell.json"
-  test -x "$systemPath/bin/uconsole-aio"
+  if [ "${name}" = uconsole ]; then
+    sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
+      jq -e 'has("trigger.hardware") and (."trigger.hardware.uconsole" |
+        .icon == "󰐻" and .action == "nixarchy-plugin uconsole.accessories")'
+    jq -e '[.bar.layout.right[] | select(.id == "uconsole.accessories")] | length == 1' \
+      "$HOME/.config/omarchy/shell.json"
+    test -x "$systemPath/bin/uconsole-aio"
+  else
+    for lua in default/splash/greeter.lua config/hypr/monitors.lua; do
+      grep -F 'output = "DPI-1"' "$OMARCHY_PATH/$lua"
+    done
+    grep -F 'zitaotech-hackberrypiq20' "$HOME/.config/hypr/input.lua"
+    grep -F 'size = { 660, 580 }' "$OMARCHY_PATH/default/hypr/apps/system.lua"
+    grep -Fx 'pad=5x5' "$HOME/.config/foot/foot.ini"
+    jq -e '[.bar.layout.right[].id] == ["omarchy.bluetooth", "omarchy.audio", "omarchy.network", "omarchy.power"]' \
+      "$HOME/.config/omarchy/shell.json"
+    test ! -e "$systemPath/bin/uconsole-aio"
+  fi
   test -x "$systemPath/bin/nixarchy-plugin"
   test ! -e "$systemPath/bin/uconsole-aio-panel"
   jq -r '.dock.pinned[]' "$HOME/.config/omarchy/shell.json" | while read -r app; do

@@ -14,28 +14,42 @@
     };
   };
 
+  # Nix reads this only from the flake being built, not from `base`.
+  nixConfig = {
+    extra-substituters = [ "https://nixos-raspberrypi.cachix.org" ];
+    extra-trusted-substituters = [ "https://nixos-raspberrypi.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+    ];
+  };
+
   outputs = { base, nixarchy, ... }:
     let
       inherit (base.inputs) nixpkgs nixos-raspberrypi;
-      uconsole = nixos-raspberrypi.lib.nixosSystem {
+      mkHandheld = modules: nixos-raspberrypi.lib.nixosSystem {
         inherit nixpkgs;
         trustCaches = false;
         specialArgs = { inherit nixarchy; };
-        modules = [
-          (base.outPath + "/hosts/uconsole-cm5")
-          (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
-          ./omarchy.nix
-          ./uconsole.nix
-        ];
+        modules = [ ./omarchy.nix ] ++ modules;
       };
+      hackberry = mkHandheld [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
+      uconsole = mkHandheld [
+        (base.outPath + "/hosts/uconsole-cm5")
+        (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
+        ./uconsole.nix
+      ];
     in {
+      nixosConfigurations.hackberry-cm5 = hackberry;
       nixosConfigurations.uconsole-cm5 = uconsole;
       packages.aarch64-linux = {
+        hackberry-cm5 = hackberry.config.system.build.sdImage;
+        hackberry-cm5-system = hackberry.config.system.build.toplevel;
         uconsole-cm5 = uconsole.config.system.build.sdImage;
         uconsole-cm5-system = uconsole.config.system.build.toplevel;
       };
       checks.aarch64-linux = {
-        uconsole-cm5 = import ./check.nix { inherit base uconsole; };
+        hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
+        uconsole-cm5 = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
         uconsole-accessories = uconsole.pkgs.runCommand "check-uconsole-accessories" {
           nativeBuildInputs = [ uconsole.pkgs.quickjs ];
         } ''
