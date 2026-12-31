@@ -26,6 +26,44 @@ zstd -d result/sd-image/nixos-$device-omarchy.img.zst -o "$device.img"
 
 **If the Hackberry keyboard and trackpad both stop responding**, check the [left red keyboard switch](https://github.com/ZitaoTech/HackberryPiCM5/blob/main/Troubleshoot/README.md). It routes both devices between the CM5 and the external USB-C port. Toggle it, wait a few seconds and try moving the pointer. Once the pointer returns, type your password at the existing prompt. You can check for both inputs over SSH with `grep HACKBerryPiQ20 /proc/bus/input/devices`.
 
+## Use the desktop in your own NixOS host
+
+The desktop flake exports `nixosModules.uconsole-cm5` and `nixosModules.hackberry-cm5`. Each includes Nixarchy and its Home Manager integration. Pair one with the matching carrier and the Pi 5 base. You supply your own account, filesystems, firmware selection and network configuration. No image builder, password setup service, encrypted login, SSH server or fleet credentials are required.
+
+For example, in a host flake with an existing normal user called `alice` in `configuration.nix`, use the following inputs and modules.
+
+```nix
+{
+  inputs = {
+    desktop.url = "github:kelchm/rpi-nixos?dir=desktop";
+    carrier.url = "github:kelchm/rpi-nixos?dir=modules/hardware/uconsole-cm5";
+  };
+
+  outputs = { desktop, carrier, ... }:
+    let
+      inherit (desktop.inputs.base.inputs) nixpkgs nixos-raspberrypi;
+    in {
+      nixosConfigurations.handheld = nixos-raspberrypi.lib.nixosSystem {
+        inherit nixpkgs;
+        trustCaches = false;
+        modules = [
+          nixos-raspberrypi.nixosModules.raspberry-pi-5.base
+          carrier.nixosModules.uconsole-cm5
+          desktop.nixosModules.uconsole-cm5
+          ./configuration.nix
+          { programs.nixarchy.user = "alice"; }
+        ];
+      };
+    };
+}
+```
+
+For a Hackberry Q20, replace all three instances of `uconsole-cm5` with `hackberry-cm5`. Set `programs.handheldKeys.enable = false;` to omit the keyboard guide. On uConsole, enable [analog audio](../modules/hardware/uconsole-cm5/audio/) separately. The [AIO V2 option](../modules/hardware/uconsole-cm5/aio-v2/) brings in the widget and shortcut. Grant the intended user the `uconsole-aio` group to control it.
+
+Keep a single Nixarchy and Home Manager import. The desktop provides the CM5 graphics stack, a graphical login, the board's panel and keyboard settings, and defaults for the selected user's home. An explicit `home.stateVersion` takes precedence. Without one it follows `system.stateVersion`.
+
+**Check your network policy before switching.** Unlike the [reference images](image.nix), these modules leave Nixarchy's network defaults in effect. The pinned version enables NetworkManager's connectivity check against `ping.omacom.io` and adds TCP and UDP port 53317 for LocalSend. Review `networking.networkmanager.settings.connectivity` and `networking.firewall` in the evaluated host. The [independent host checks](check-consumer.nix) exercise both profiles with local settings.
+
 ## One prompt on an installed encrypted root
 
 The SD images keep greetd and first-boot password setup. The optional [encrypted login profile](encrypted-login.nix) uses SDDM for a single-user installation. It disables card expansion and the card password prompt. It does **not** partition a drive or create credentials.

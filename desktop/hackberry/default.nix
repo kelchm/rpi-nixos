@@ -1,9 +1,8 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   imports = [
     ./guide.nix
     (import ../handheld.nix {
-      name = "hackberry";
       panel = ./panel.lua;
       keyboard = ./keyboard.lua;
       shell = ./shell.jq;
@@ -24,5 +23,5 @@
 
   # The 72 mm panel reports about 254 DPI. Plymouth would double its artwork
   # and push most of it off the 720 pixel screen.
-  boot.plymouth.extraConfig = "DeviceScale=1";
+  boot.plymouth.extraConfig = lib.mkDefault "DeviceScale=1";
 }

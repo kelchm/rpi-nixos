@@ -1,7 +1,6 @@
-{ name, panel, keyboard, shell, shellArgs ? [ ], window, wideWindow, extraSetup }:
-{ config, lib, pkgs, handheldUser, nixarchy, ... }:
+{ panel, keyboard, shell, shellArgs ? [ ], window, wideWindow, extraSetup }:
+{ config, lib, pkgs, nixarchyPkgs, ... }:
 let
-  stock = name == "uconsole" && !config.hardware.uconsole.aioV2.enable;
   keys = config.programs.handheldKeys;
   guideBindings = pkgs.writeText "keyboard-guide.lua" (lib.optionalString (keys.shortcut != null) ''
 
@@ -41,7 +40,7 @@ let
 
   # The greeter and the session each run Hyprland. Use the same NixOS
   # package as the portal and the compositor invoked by uwsm.
-  desktop = (nixarchy.lib.overlayPkgs pkgs).omarchy.override { hyprland = pkgs.hyprland; };
+  desktop = nixarchyPkgs.omarchy.override { hyprland = pkgs.hyprland; };
   omarchy = desktop.overrideAttrs (old: {
     postInstall = (old.postInstall or "") + (import ./login.nix { inherit pkgs; }) + ''
       root="$out/share/omarchy"
@@ -97,25 +96,17 @@ in
 {
   imports = [ ./keyboard-guide.nix ];
 
-  # Without an explicit attribute, nixos-rebuild selects by hostname. Never
-  # let a stock desktop resolve to the existing uconsole-cm5 AIO V2 target.
-  networking.hostName = lib.mkIf stock (lib.mkOverride 90 "uconsole-cm5-stock");
-  # The host forces the console image name at priority 50.
-  image.baseName = lib.mkOverride 40 "nixos-${name}-cm5${lib.optionalString stock "-stock"}-omarchy";
-  # An installed root already has an account and a partition layout. The
-  # removable card's password prompt would contend with SDDM for tty1.
-  sdImage.expandOnBoot = lib.mkIf config.programs.handheldLogin.enable false;
-  systemd.services."${name}-password".enable = lib.mkIf config.programs.handheldLogin.enable false;
-  boot.kernelPackages = pkgs.linuxPackages_rpi5;
-  # Retain the console recovery build through several desktop updates.
-  boot.loader.raspberry-pi.configurationLimit = lib.mkDefault 6;
-  hardware.graphics.package = pkgs.mesa;
+  # Both the Pi base and Nixarchy set mkDefault kernels. Prefer the Pi one
+  # while letting a host with its own selection override this normally.
+  boot.kernelPackages = lib.mkOverride 900 pkgs.linuxPackages_rpi5;
+  # Nixarchy chooses Hyprland's Mesa at priority 900. Use the Pi host's Mesa.
+  hardware.graphics.package = lib.mkOverride 800 pkgs.mesa;
   # Alacritty offers a native GLES terminal alongside Foot and Ghostty.
   environment.systemPackages = [ pkgs.alacritty ghostty ];
   programs.hyprland.package = lib.mkForce pkgs.hyprland;
   programs.hyprland.portalPackage = lib.mkForce pkgs.xdg-desktop-portal-hyprland;
   programs.nixarchy.package = omarchy;
-  home-manager.users.${handheldUser} = { lib, ... }: {
+  home-manager.users.${config.programs.nixarchy.user} = { lib, ... }: {
     programs.nixarchy.package = omarchy;
     # These two defaults live in mutable state. Set them before the first
     # theme generation and preserve later changes made through the menu.

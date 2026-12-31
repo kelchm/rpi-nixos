@@ -1,75 +1,67 @@
-{ config, lib, pkgs, handheldUser, nixarchy, ... }:
+nixarchy:
+{ config, lib, pkgs, ... }:
+let
+  user = config.programs.nixarchy.user;
+  # Prefer handheld settings over Nixarchy's mkDefault values and let the host override them.
+  handheldDefault = lib.mkOverride 900;
+in
 {
   imports = [ nixarchy.nixosModules.nixarchy ./encrypted-login.nix ];
 
+  assertions = [{
+    assertion = user != null && (config.users.users.${user}.isNormalUser or false);
+    message = "Set programs.nixarchy.user to an existing normal account for the handheld desktop.";
+  }];
+
   programs.nixarchy = {
     enable = true;
-    user = handheldUser;
     displayManagerBackend = lib.mkDefault "greetd";
-    greeterThemeUser = handheldUser;
-    preinstalls = false;
-    apps.omacalc.enable = true;
-    apps.omawrite.enable = true;
-    menu.default = "omarchy";
-    # The SD images have no encrypted disk to unlock.
+    greeterThemeUser = lib.mkDefault user;
+    preinstalls = lib.mkDefault false;
+    apps.omacalc.enable = lib.mkDefault true;
+    apps.omawrite.enable = lib.mkDefault true;
+    menu.default = lib.mkDefault "omarchy";
     bootSplash = lib.mkDefault "off";
-    binaryCaches = false;
-    mcp = false;
-    nixSkills = false;
-    owe.enable = false;
-    languageServer = false;
+    binaryCaches = lib.mkDefault false;
+    mcp = lib.mkDefault false;
+    nixSkills = lib.mkDefault false;
+    owe.enable = lib.mkDefault false;
+    languageServer = lib.mkDefault false;
   };
 
   home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    users.${handheldUser} = {
+    useGlobalPkgs = lib.mkDefault true;
+    useUserPackages = lib.mkDefault true;
+    users.${user} = {
       imports = [ nixarchy.homeManagerModules.nixarchy ];
-      home.stateVersion = "26.11";
+      home.stateVersion = lib.mkDefault config.system.stateVersion;
       programs.nixarchy = {
         enable = true;
-        defaultTheme = "tokyo-night";
+        defaultTheme = lib.mkDefault "tokyo-night";
         defaultPluginSet.rebuild.src = lib.mkForce (pkgs.callPackage ./rebuild-panel.nix { inherit nixarchy; });
-        defaultPlugins = {
-          pkg = false;
-          flatsnap = false;
-          gitlab = false;
-          github = false;
-          herdr = false;
-          podman = false;
-          gliff-manager = false;
-          distrobox = false;
-          microvm = false;
-          devenv = false;
-          menu = false;
-          ai-mirror = false;
-        };
+        defaultPlugins = lib.genAttrs [
+          "pkg" "flatsnap" "gitlab" "github" "herdr" "podman" "gliff-manager"
+          "distrobox" "microvm" "devenv" "menu" "ai-mirror"
+        ] (_: handheldDefault false);
       };
-      services.nixi.enable = false;
+      services.nixi.enable = handheldDefault false;
     };
   };
 
-  # The greeter owns VT1. Keep a normal login on VT2, including if the
-  # compositor can't start, and wait for the card's local password setup.
-  systemd.targets.getty.wants = [ "getty@tty2.service" ];
-  systemd.services.greetd = lib.mkIf config.services.greetd.enable {
-    after = [ "home-manager-${handheldUser}.service" ];
+  systemd.services.greetd = lib.mkIf (config.services.greetd.enable && user != null) {
+    after = [ "home-manager-${user}.service" ];
   };
-  services.displayManager.autoLogin.enable = lib.mkDefault false;
-  services.upower.enable = true;
-  services.avahi.enable = false;
-  services.printing.enable = false;
-  services.locate.enable = false;
-  virtualisation.docker.rootless = { enable = false; setSocketVariable = false; };
-  programs.gpu-screen-recorder.enable = false;
-  hardware.i2c.enable = false;
+  services.upower.enable = lib.mkDefault true;
+  services.avahi.enable = handheldDefault false;
+  services.printing.enable = handheldDefault false;
+  services.locate.enable = handheldDefault false;
+  virtualisation.docker.rootless = {
+    enable = handheldDefault false;
+    setSocketVariable = handheldDefault false;
+  };
+  programs.gpu-screen-recorder.enable = handheldDefault false;
+  hardware.i2c.enable = handheldDefault false;
 
-  # Desktop integrations must not expose extra inbound services.
-  networking.firewall.allowedTCPPorts = lib.mkForce config.services.openssh.ports;
-  networking.firewall.allowedUDPPorts = lib.mkForce [ ];
-  networking.networkmanager.wifi.powersave = null;
-  networking.networkmanager.settings = lib.mkForce { };
-  # Nixarchy supplies the Omarchy tools, including its Chromium launcher
-  # that reads chromium-flags.conf. A second Chromium would shadow it.
+  # Use Nixarchy's Chromium launcher, which reads chromium-flags.conf.
   environment.systemPackages = [ pkgs.mise ];
 }
