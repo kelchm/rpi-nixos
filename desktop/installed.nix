@@ -10,6 +10,11 @@ in
   programs.nixarchy.flake = "/home/${user}/nixos";
   users.users.${user}.uid = 1000;
 
+  # Ask for the disk password on Nixarchy's boot screen. Plymouth would drop to
+  # text here because the Pi base also enables a serial console.
+  programs.nixarchy.bootSplash = "defer";
+  boot.kernelParams = [ "plymouth.ignore-serial-consoles" ];
+
   boot.initrd.luks.devices.hb-root.device = "/dev/disk/by-uuid/${luksUUID}";
   boot.initrd.availableKernelModules = [ "nvme" "dwc2" "usbhid" "hid-generic" ];
   fileSystems."/" = {

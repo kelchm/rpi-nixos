@@ -11,7 +11,8 @@
     apps.omacalc.enable = true;
     apps.omawrite.enable = true;
     menu.default = "omarchy";
-    bootSplash = "off";
+    # The SD images have no encrypted disk to unlock.
+    bootSplash = lib.mkDefault "off";
     binaryCaches = false;
     mcp = false;
     nixSkills = false;
