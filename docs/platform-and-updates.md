@@ -23,7 +23,16 @@ We pass host `nixpkgs` to nvmd's `lib.nixosSystem` for userspace. Starting with 
 
 **CI** evaluates all four appliance system derivations, parses both rendered chrony configurations, and builds a check that compares the effective merged Wi-Fi firmware with nvmd's files, including compression and symlinks. It also smoke-tests the pinned ARM64 Ultrafeeder image with synthetic radio and MLAT data on an isolated Docker network; see [ADS-B updates](adsb.md#updates). On `renovate/lock-file-maintenance` PRs it also compares the base and candidate platform snapshots: the OS channel, Pi input, kernels/modules, DTB source, bootloader, U-Boot and Wi-Fi/GPU firmware sources must stay fixed. A failure needs investigation rather than merging a routine refresh as a hardware upgrade.
 
-CI also evaluates the separate [uConsole CM5 image](../modules/hardware/uconsole-cm5/) and checks its driver patches and overlay without rebuilding its kernel. Changes to the Pi pin need a full image build and physical validation on this carrier too.
+CI also evaluates the [Hackberry](../modules/hardware/hackberry-cm5/) and [uConsole](../modules/hardware/uconsole-cm5/) images and checks the driver patches and overlays without rebuilding a kernel. Changes to the Pi pin need an image build and physical validation on the affected carriers.
+
+The [desktop flake](../desktop/) reads the parent source directly but has its own lock file. Its [platform check](../desktop/check-platform.nix) compares the host nixpkgs revision, Pi release and Pi build nixpkgs with the root lock. After a root update, including a bot update, run the following from the repository root and include any resulting `desktop/flake.lock` changes in the update.
+
+```sh
+nix flake update --flake ./desktop base
+nix flake check ./desktop --all-systems --no-build --accept-flake-config --no-update-lock-file
+```
+
+Updating only `base` keeps the desktop's own Home Manager and Nixarchy pins intact. The installed Hackberry's opt-in suspend preview deliberately selects a different kernel and firmware pair within the same Pi release.
 
 The initrd, systemd and other userspace still change during OS updates. CI doesn't build whole systems or test hardware. Before merging, build affected hosts and canary the update. On the Wi-Fi-only streamer, use the deploy command with `test` before `switch`; `test` leaves the boot default unchanged. Platform changes additionally need reboot tests on the affected boards. Merging a PR does not deploy it.
 
