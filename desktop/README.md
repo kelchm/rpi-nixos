@@ -33,7 +33,7 @@ Enable `programs.handheldLogin.enable = true;` in the installed system alongside
 
 On the first automatic login attempt, [systemd supplies the cached unlock password](https://man7.org/linux/man-pages/man8/pam_systemd_loadkey.8.html). PAM checks the desktop account before it tries to unlock the keyring. A recovery passphrase, a missing boot password or a later display-manager restart should lead to the ordinary greeter. This setup provides one factor. Anyone who knows the shared password can open the disk and sign in.
 
-Fresh profiles select **Login** as the default collection for apps. Existing collections and defaults are preserved. Check the default in **Passwords and Keys** before migrating application data. A separate keyring password may still trigger an app prompt.
+Profiles without a default collection select **Login** for apps. An existing default is preserved, and other collections are left alone. Check the default in **Passwords and Keys** before migrating application data. A separate keyring password may still trigger an app prompt.
 
 The SDDM fallback uses Nixarchy's theme. The card's greetd-specific fixes for focus, VT switching and panel orientation do not apply to SDDM. Check the fallback screen and keyboard on the target hardware before relying on it, especially on the rotated uConsole panel.
 

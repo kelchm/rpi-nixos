@@ -119,10 +119,9 @@ in
       lib.hm.dag.entryBetween [ "nixarchySeed" ] [ "writeBoundary" ] ''
         ${lib.optionalString config.programs.handheldLogin.enable ''
           # Set the Secret Service alias before the desktop can seed a
-          # different default. Never redirect an existing collection.
+          # different default. Never replace an existing default.
           keyrings="$HOME/.local/share/keyrings"
-          if [[ ! -e "$keyrings/default" && ! -L "$keyrings/default" ]] &&
-             ! compgen -G "$keyrings/*.keyring" >/dev/null; then
+          if [[ ! -e "$keyrings/default" && ! -L "$keyrings/default" ]]; then
             run mkdir -p -m 700 "$keyrings"
             run ${pkgs.coreutils}/bin/cp -n ${pkgs.writeText "default-keyring" "login\n"} "$keyrings/default"
           fi
