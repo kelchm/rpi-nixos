@@ -34,11 +34,14 @@
       };
       hackberry = mkHandheld "nixos" [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
       spacefn = hackberry.extendModules { modules = [ ./hackberry/spacefn.nix ]; };
-      uconsole = mkHandheld "nixos" [
-        (base.outPath + "/hosts/uconsole-cm5")
-        (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
-        ./uconsole.nix
-      ];
+      uconsole = mkHandheld "nixos" [ (base.outPath + "/hosts/uconsole-cm5") ./uconsole.nix ];
+      # Existing uconsole-cm5 cards have the AIO V2. Keep that rebuild target.
+      uconsoleAio = uconsole.extendModules {
+        modules = [
+          (base.outPath + "/hosts/uconsole-cm5/aio-v2.nix")
+          { programs.uconsole-aio-panel.enable = nixpkgs.lib.mkDefault false; }
+        ];
+      };
     in {
       lib.mkHackberryInstall = { user, luksUUID, firmwareUUID, spaceFN ? false, suspendPreview ? false, modules ? [ ] }:
         assert builtins.match "[a-z_][a-z0-9_-]*" user != null && user != "root";
@@ -54,17 +57,21 @@
 
       nixosConfigurations.hackberry-cm5 = hackberry;
       nixosConfigurations.hackberry-cm5-spacefn = spacefn;
-      nixosConfigurations.uconsole-cm5 = uconsole;
+      nixosConfigurations.uconsole-cm5 = uconsoleAio;
+      nixosConfigurations.uconsole-cm5-stock = uconsole;
       packages.aarch64-linux = {
         hackberry-cm5 = hackberry.config.system.build.sdImage;
         hackberry-cm5-system = hackberry.config.system.build.toplevel;
-        uconsole-cm5 = uconsole.config.system.build.sdImage;
-        uconsole-cm5-system = uconsole.config.system.build.toplevel;
+        uconsole-cm5 = uconsoleAio.config.system.build.sdImage;
+        uconsole-cm5-system = uconsoleAio.config.system.build.toplevel;
+        uconsole-cm5-stock = uconsole.config.system.build.sdImage;
+        uconsole-cm5-stock-system = uconsole.config.system.build.toplevel;
       };
       checks.aarch64-linux = {
         hackberry-cm5-spacefn = import ./check.nix { inherit base; host = spacefn; name = "hackberry"; };
         hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
-        uconsole-cm5 = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
+        uconsole-cm5 = import ./check.nix { inherit base; host = uconsoleAio; name = "uconsole"; aio = true; };
+        uconsole-cm5-stock = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
         hackberry-installed = import ./check-installed.nix {
           inherit hackberry;
           inherit (self.lib) mkHackberryInstall;

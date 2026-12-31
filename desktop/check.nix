@@ -1,4 +1,4 @@
-{ base, host, name }:
+{ base, host, name, aio ? false }:
 let
   inherit (host) pkgs config;
   isUC = name == "uconsole";
@@ -14,9 +14,17 @@ assert lib.assertMsg
     && config.boot.loader.raspberry-pi.useGenerationDeviceTree)
   "The desktop must keep the carrier kernel and per-generation device trees.";
 assert lib.assertMsg
-  (!isUC || (config.hardware.uconsole.aioV2.enable
-    && config.hardware.uconsole.audio.enable))
-  "Keep the uConsole AIO controls and analog audio.";
+  (!isUC || (config.hardware.uconsole.audio.enable
+    && config.hardware.uconsole.aioV2.enable == aio
+    && (config.hardware.deviceTree.dtbSource ? aioOverlay) == aio
+    && (config.users.groups ? uconsole-aio) == aio
+    && lib.elem "uconsole-aio" config.users.users.nixos.extraGroups == aio
+    && (user.programs.nixarchy.plugins ? "uconsole.accessories") == aio
+    && (desktop.menu.extraEntries ? "trigger.hardware.uconsole") == aio
+    && !(config.programs.uconsole-aio-panel.enable or false)
+    && config.networking.hostName == (if aio then "uconsole-cm5" else "uconsole-cm5-stock")
+    && config.image.baseName == (if aio then "nixos-uconsole-cm5-omarchy" else "nixos-uconsole-cm5-stock-omarchy")))
+  "Keep analog audio on both uConsole images and limit accessories to AIO V2.";
 assert lib.assertMsg
   (isUC || (!(config.hardware ? uconsole)
     && !(user.programs.nixarchy.plugins ? "uconsole.accessories")
@@ -40,8 +48,6 @@ assert lib.assertMsg
   (desktop.enable && user.programs.nixarchy.enable
     && desktop.package.outPath == user.programs.nixarchy.package.outPath
     && desktop.menu.default == "omarchy"
-    && (!isUC || (!config.programs.uconsole-aio-panel.enable
-      && user.programs.nixarchy.plugins ? "uconsole.accessories"))
     && desktop.apps.omacalc.enable && desktop.apps.omawrite.enable
     && !desktop.autoUpdate.enable && !desktop.binaryCaches)
   "The system and user session must share Omarchy and leave updates to NixOS.";
@@ -69,13 +75,27 @@ pkgs.runCommand "check-${name}-omarchy" {
   grep -F 'visible: !activeVt || activeVt === myVt' "$ui/greeter.qml"
   grep -F 'Commons.Color.accent' "$OMARCHY_PATH/shell/startup-cover.qml"
   if [ "${name}" = uconsole ]; then
+    for lua in default/splash/greeter.lua config/hypr/monitors.lua; do
+      grep -F 'output = "DSI-2"' "$OMARCHY_PATH/$lua"
+    done
+    grep -F 'clockworkpi-uconsole-keyboard' "$HOME/.config/hypr/input.lua"
+  fi
+  if ${lib.boolToString aio}; then
     sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
       jq -e 'has("trigger.hardware") and (."trigger.hardware.uconsole" |
         .icon == "󰐻" and .action == "nixarchy-plugin uconsole.accessories")'
     jq -e '[.bar.layout.right[] | select(.id == "uconsole.accessories")] | length == 1' \
       "$HOME/.config/omarchy/shell.json"
     test -x "$systemPath/bin/uconsole-aio"
+    grep -F 'nixarchy-plugin uconsole.accessories' "$HOME/.config/hypr/bindings.lua"
   else
+    test ! -e "$systemPath/bin/uconsole-aio"
+    jq -e '[.bar.layout.right[].id] | index("uconsole.accessories") == null' "$HOME/.config/omarchy/shell.json"
+    if grep -F 'uconsole.accessories' "$HOME/.config/hypr/bindings.lua" "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc"; then
+      exit 1
+    fi
+  fi
+  if [ "${name}" = hackberry ]; then
     for lua in default/splash/greeter.lua config/hypr/monitors.lua; do
       grep -F 'output = "DPI-1"' "$OMARCHY_PATH/$lua"
     done
@@ -90,7 +110,6 @@ pkgs.runCommand "check-${name}-omarchy" {
     grep -F 'nixarchy-plugin handheld.keys' "$OMARCHY_PATH/default/hypr/handheld-keys.lua"
     sed '/^\/\//d' "$OMARCHY_PATH/default/omarchy/omarchy-menu.jsonc" | \
       jq -e '."trigger.hardware.keyboard-guide".action == "nixarchy-plugin handheld.keys"'
-    test ! -e "$systemPath/bin/uconsole-aio"
   fi
   test -x "$systemPath/bin/nixarchy-plugin"
   test ! -e "$systemPath/bin/uconsole-aio-panel"
