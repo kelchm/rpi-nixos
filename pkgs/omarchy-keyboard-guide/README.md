@@ -1,20 +1,30 @@
 # Keyboard guide for Omarchy
 
-The centered guide opens with **Super+H**, the keyboard icon, or **Trigger → Hardware → Keyboard guide**. It shares the Omarchy keybindings sheet's surface and theme. Super+K still lists desktop shortcuts. Use left/right arrows or Tab and Shift+Tab to change layers. Tap a key to see its code, tap and hold behavior and any matching desktop shortcut. Esc or a tap outside the card closes it.
+Click the keyboard icon to see a Vial keyboard's layers, tap and hold actions, and matching Hyprland shortcuts. The guide reads a reference layout when you open it. It never reads keystrokes or writes keyboard firmware.
 
-The guide shows a **reference layout**. It never reads keystrokes, queries USB devices or writes keyboard firmware. On each open it reads a Vial layout, then asks Hyprland for the connected keyboards and binding descriptions. This lets a Q20 using the left Alt/Super swap show the desktop modifier names. Without a matching keyboard the guide shows firmware labels. Open it again to refresh.
+## Install on Omarchy
 
-## Choose a starting point
+Use Omarchy 4.6 with its Quickshell bar, jq and Python 3.9 or newer. Hyprland's `hyprctl` provides optional desktop labels. No NixOS configuration or particular keyboard is required. The [Hackberry image](../../desktop/) already includes the plugin.
 
-The stock [Hackberry desktop](../../desktop/) uses the [manufacturer's Q20 layout](https://github.com/ZitaoTech/HackberryPiCM5/blob/479b852055ee31c6611b50ff1d67851e9b29ee4a/Keyboard/HackberryPi_CM5_Q20.vil). The optional [SpaceFN profile](../../desktop/hackberry/spacefn.nix) pairs a different reference layout with Q20-only workspace bindings. Use it only with a keyboard already configured to send those keys. Switching profiles does not reprogram the keyboard.
+From the repository root in an Omarchy session, run the following as your desktop user.
 
-On an existing Nixarchy home, rebuild with the chosen profile and start a fresh session. If the icon isn't visible, use **Setup → Plugins** or run `omarchy plugin enable handheld.keys --section right`. The bar layout is seeded once and stays editable. The profile bindings load before your personal Hyprland bindings.
+```sh
+./pkgs/omarchy-keyboard-guide/install.sh
+```
 
-## Use another layout
+This validates the plugin, installs four runtime files in `~/.config/omarchy/plugins/handheld.keys`, rescans the shell and puts the icon on the right. It leaves existing installations and layouts alone. If the shell was unavailable or discovery timed out after the copy, run `omarchy-shell shell rescanPlugins` followed by `omarchy plugin enable handheld.keys --section right`.
 
-Save a Vial export to `$XDG_CONFIG_HOME/handheld-keys/layout.vil` (normally `~/.config/handheld-keys/layout.vil`). Close and reopen the sheet. The **Local Vial** label indicates that this file took precedence. Remove it to resume using the packaged layout. Keep exports private because they may include macro text. The guide uses the layout matrix and tap dances only. A different reference file changes the display only. Configure actual shortcuts in Hyprland.
+For a custom shortcut, bind `omarchy-shell shell toggle handheld.keys '{}'` in Hyprland. The handheld desktop adds **Super+H** and **Trigger → Hardware → Keyboard guide**. A standalone install leaves your shortcuts and menu alone.
 
-For a different keyboard, also supply `board.json` in that directory. Use the [Q20 example](../../desktop/hackberry/q20.json) as a guide. Each visible key is a zero-based `row,column` coordinate from the Vial matrix. Arrange these coordinates in physical rows. Optional widths are relative within a row, and names label the layers in index order. For example, this board displays three keys side by side.
+## Supply a keyboard
+
+The standalone plugin gets its two files from `${XDG_CONFIG_HOME:-$HOME/.config}/handheld-keys/`. On the handheld images, either local file overrides its corresponding preset. Keep Vial exports private because they may include macro text.
+
+1. Save the keyboard's Vial export as `layout.vil`.
+2. Describe its physical keys in `board.json`. For a Q20, copy [q20.json](../../desktop/hackberry/q20.json). For other keyboards, lay out zero-based `row,column` coordinates from the Vial matrix in physical rows. Each coordinate must exist on every layer. Optional widths are relative within a row.
+3. Check the files with `python3 -I ~/.config/omarchy/plugins/handheld.keys/guide.py --check`. Success is silent. Close and reopen the guide after editing.
+
+For example, a three-key pad could use this `board.json`. The optional `device` matches a keyboard name from `hyprctl -j devices`. Layer names follow the order in the export.
 
 ```json
 {
@@ -27,10 +37,32 @@ For a different keyboard, also supply `board.json` in that directory. Use the [Q
 }
 ```
 
-Transparent keys are shown relative to the base layer. Shifted punctuation assumes US legends. Unrecognized codes retain their names. Desktop annotations cover unmodified and Super-only descriptions in the default submap, including common numeric keycodes. Use Super+K for the full list. The guide does not emulate simultaneous layers, arbitrary XKB rules, macros or combos.
+A matching sample `layout.vil` for trying the guide without a keyboard is shown below. Use this only as a reference for the guide.
 
-## Configure the image
+```json
+{"layout": [[["KC_A", "MO(1)", "KC_B"]], [["KC_MPRV", "KC_MPLY", "KC_MNXT"]]]}
+```
 
-The [NixOS module](../../desktop/keyboard-guide.nix) is part of the shared handheld desktop. Hackberry enables it by default. Override `programs.handheldKeys.shortcut` with another Hyprland chord or `null` to use just the icon and menu. Set `enable = false` to omit the guide on a fresh image. Use `board` and `layout` for public JSON files and `bindings` for Hyprland Lua. Keep personal exports out of Nix inputs because the source file can enter the world-readable store.
+## Read the guide
 
-The plugin directory needs the manifest, both QML files, guide.py, board.json and layout.json. The latter accepts the Vial layout and tap_dance fields plus optional profile and names. Python 3, hyprctl and the Omarchy shell are runtime dependencies. In a non-Nixarchy setup the toggle command is `omarchy-shell shell toggle handheld.keys '{}'`.
+Use ← and → or Tab and Shift+Tab to change layers. Tap a key to see its code and shortcuts. Esc or a tap outside closes the guide. **Local Vial** identifies a personal layout. A matching keyboard lets the guide account for the desktop Alt/Super swap.
+
+Transparent keys inherit the base layer. Shifted punctuation assumes US legends. Unknown codes keep their names. Shortcut annotations cover unmodified and Super-only descriptions in the default submap, including common numeric keycodes. Use **Super+K** for the full shortcut list. The guide does not emulate simultaneous layers, arbitrary XKB rules, macros or combos.
+
+## Install with Nixarchy
+
+For an existing Nixarchy home, add the [desktop flake](../../desktop/) as `desktop`. Use this Home Manager configuration in place of the installer, then start a fresh session and enable the widget in **Setup → Plugins**.
+
+```nix
+home.packages = [ pkgs.python3 ];
+programs.nixarchy.plugins."handheld.keys".src =
+  desktop.packages.${pkgs.stdenv.hostPlatform.system}.omarchy-keyboard-guide;
+```
+
+The package is available on `aarch64-linux` and `x86_64-linux`. To package a public preset, use `pkgs.callPackage ./pkgs/omarchy-keyboard-guide { board = ./board.json; layout = ./layout.vil; }` from the repository root. Keep personal exports out of Nix inputs because the entire source file can enter the world-readable store.
+
+The [handheld module](../../desktop/keyboard-guide.nix) exposes `programs.handheldKeys`. Set `enable` to turn it on, `shortcut` to a Hyprland chord or `null`, and `bindings` to Lua loaded before your own bindings. Omit `board` and `layout` to use local files. Hackberry defaults to the [manufacturer's Q20 layout](https://github.com/ZitaoTech/HackberryPiCM5/blob/479b852055ee31c6611b50ff1d67851e9b29ee4a/Keyboard/HackberryPi_CM5_Q20.vil). The optional [SpaceFN profile](../../desktop/hackberry/spacefn.nix) pairs a different layout with Q20 workspace bindings. Use it only with a keyboard already configured to send those keys.
+
+## Remove or update
+
+For a manual install, run `omarchy plugin remove handheld.keys`. For an update, rerun the installer from the new checkout after removal. Personal layout files live outside the plugin directory. For a managed install, disable the widget and remove the Home Manager entry or set `programs.handheldKeys.enable = false;` in the handheld profile, then rebuild.
