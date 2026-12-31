@@ -21,4 +21,8 @@
       '';
     })
   ];
+
+  # The 72 mm panel reports about 254 DPI. Plymouth would double its artwork
+  # and push most of it off the 720 pixel screen.
+  boot.plymouth.extraConfig = "DeviceScale=1";
 }
