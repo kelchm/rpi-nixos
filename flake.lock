@@ -234,16 +234,16 @@
     "shairport-sync": {
       "flake": false,
       "locked": {
-        "lastModified": 1796896036,
-        "narHash": "sha256-c1wNX/XxnYOybd0uFZr+C+ZgM8YxiCS+DTJvDlSp6ps=",
+        "lastModified": 1797846608,
+        "narHash": "sha256-q7S61VmXdR6gWl8E/6ShmS++anHcSAJwDxMNZ2mmtRY=",
         "owner": "mikebrady",
         "repo": "shairport-sync",
-        "rev": "28b969a4137090d59c7fc8c18c2e1665d6ef7822",
+        "rev": "43e54632377e80e9486aa09a9cadcc057bf50c3e",
         "type": "github"
       },
       "original": {
         "owner": "mikebrady",
-        "ref": "5.8.2",
+        "ref": "5.9",
         "repo": "shairport-sync",
         "type": "github"
       }
