@@ -60,7 +60,7 @@ Store that flake and its lock file under `~/nixos` for the installed user. Start
 
 Build `nixosConfigurations.hackberry-cm5.config.system.build.toplevel` from the local flake. The installed system reuses the card's kernel and generation loader. It mounts the FAT partition at `/boot/firmware` and expects the decrypted root at `/dev/mapper/hb-root`. Build the system closure for `nixos-install --system`. Writing an SD image cannot create this layout.
 
-The installed system asks for the disk password on Nixarchy's boot screen. Press **Esc** to switch between that screen and a text prompt. The SD images keep the text console.
+The installed system asks for the disk password on Nixarchy's boot screen. Press **Esc** to switch between that screen and a text prompt. The SD images keep the text console. The boot screen uses the default Tokyo Night colors and does not follow later theme changes.
 
 The installer must provision the account password, networking and any SSH public keys separately. The account starts locked and the SD first-boot password prompt is disabled. Keep an independently bootable rescue card. Verify a keyboard prompt in the initrd and test the firmware boot path before relying on remote access.
 
