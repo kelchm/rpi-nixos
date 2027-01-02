@@ -25,6 +25,26 @@ zstd -d result/sd-image/nixos-$device-omarchy.img.zst -o "$device.img"
 
 **If the Hackberry keyboard and trackpad both stop responding**, check the [left red keyboard switch](https://github.com/ZitaoTech/HackberryPiCM5/blob/main/Troubleshoot/README.md). It routes both devices between the CM5 and the external USB-C port. Toggle it, wait a few seconds and try moving the pointer. Once the pointer returns, type your password at the existing prompt. You can check for both inputs over SSH with `grep HACKBerryPiQ20 /proc/bus/input/devices`.
 
+## One prompt on an installed encrypted root
+
+The SD images keep greetd and first-boot password setup. The optional [encrypted login profile](encrypted-login.nix) uses SDDM for a single-user installation. It disables card expansion and the card password prompt. It does **not** partition a drive or create credentials.
+
+Enable `programs.handheldLogin.enable = true;` in the installed system alongside a directly mapped LUKS root. For example, a mapping named `root` in `boot.initrd.luks.devices` needs `fileSystems."/".device = "/dev/mapper/root";`. Provision the local desktop account before boot. Use the same password for that account, the owner's LUKS2 passphrase and the encrypted GNOME **Login** keyring. Keep credentials out of the flake and the Nix store. A separate recovery passphrase should be different.
+
+On the first automatic login attempt, [systemd supplies the cached unlock password](https://man7.org/linux/man-pages/man8/pam_systemd_loadkey.8.html). PAM checks the desktop account before it tries to unlock the keyring. A recovery passphrase, a missing boot password or a later display-manager restart should lead to the ordinary greeter. This setup provides one factor. Anyone who knows the shared password can open the disk and sign in.
+
+Profiles without a default collection select **Login** for apps. An existing default is preserved, and other collections are left alone. Check the default in **Passwords and Keys** before migrating application data. A separate keyring password may still trigger an app prompt.
+
+The SDDM fallback uses Nixarchy's theme. The card's greetd-specific fixes for focus, VT switching and panel orientation do not apply to SDDM. Check the fallback screen and keyboard on the target hardware before relying on it, especially on the rotated uConsole panel.
+
+### Changing the password
+
+Use **Update → Password** in the desktop or run `omarchy-drive-password --login` as the desktop owner. Keep the old password until a reboot confirms that your apps can still use their saved data. Running `passwd` alone leaves the disk unchanged. Resetting the account as root also leaves the keyring unchanged.
+
+The menu checks the current password against the account and the disk, changes the disk first and then uses the user's PAM password stack to update the account and keyring. These are separate writes. If interrupted, run the same command again. Supply the password that currently unlocks the disk and, if prompted, the previous login password. After a disk-only change you can still use the old login password at the greeter or on tty2.
+
+If the account already changed but the keyring still asks for its old password, open **Passwords and Keys**, choose **Login → Change Password** and enter the old and new passwords. Deleting the collection can lose saved app credentials. The same warning applies to an existing, separately named keyring. The profile leaves those collections alone.
+
 ## Find your way around
 
 On both built-in keyboards **left Alt acts as Super** in the desktop. External keyboards keep their usual mapping. Hackberry uses DPI-1 at native scale. On the uConsole, Caps Lock also acts as Ctrl, and both the greeter and session rotate DSI-2 to landscape. At 1.25× scale the 1280×720 panel has 1024×576 logical pixels.

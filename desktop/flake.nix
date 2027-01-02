@@ -53,6 +53,7 @@
         hackberry-cm5-spacefn = import ./check.nix { inherit base; host = spacefn; name = "hackberry"; };
         hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
         uconsole-cm5 = import ./check.nix { inherit base; host = uconsole; name = "uconsole"; };
+        encrypted-login = import ./check-login.nix { host = spacefn; source = nixarchy.inputs.omarchy; };
         keyboard-guide =
           let
             plugin = host: host.config.home-manager.users.nixos.programs.nixarchy.plugins."handheld.keys".src;
