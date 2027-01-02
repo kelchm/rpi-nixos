@@ -62,6 +62,14 @@ Build `nixosConfigurations.hackberry-cm5.config.system.build.toplevel` from the 
 
 The installer must provision the account password, networking and any SSH public keys separately. The account starts locked and the SD first-boot password prompt is disabled. Keep an independently bootable rescue card. Verify a keyboard prompt in the initrd and test the firmware boot path before relying on remote access.
 
+### Hackberry suspend preview
+
+The installed Q20 profile can opt into Raspberry Pi's [suspend-to-RAM preview](https://www.raspberrypi.com/news/suspend-to-ram-comes-to-raspberry-pi-5/). In a separate copy of the local flake, add `suspendPreview = true;` alongside `spaceFN` in the `mkHackberryInstall` arguments. Build the system closure and retain the working boot files before trying the new kernel. The option selects the BCM2712 6.18.67 kernel and matching firmware package for that configuration. It does not flash the EEPROM, change idle timers or schedule a wake.
+
+Check the [firmware requirements and wake sources](https://forums.raspberrypi.com/viewtopic.php?t=402132) before a trial. The bootloader date alone is insufficient. On the device, `od -An -tx1 /proc/device-tree/chosen/bootloader/suspend-to-ram` should show `00 00 00 01`. After booting the preview, verify that `/sys/power/state` offers `mem`, `/sys/power/mem_sleep` offers `deep` and logind reports suspend available. The build checks the kernel configuration, but hardware resume is a separate test.
+
+Keep local access and a known-good boot path for the first test. Use an RTC alarm with no other alarm pending. Check that the session locks before sleep, the boot ID stays the same across wake, and the display, backlight, keyboard, trackpad, touch, NVMe, Wi-Fi and Bluetooth recover. The USB Q20 cannot be assumed to wake the CM5. Verify timed wake and a physical wake source before considering unattended idle suspend.
+
 ### Changing the password
 
 Use **Update → Password** in the desktop or run `omarchy-drive-password --login` as the desktop owner. Keep the old password until a reboot confirms that your apps can still use their saved data. Running `passwd` alone leaves the disk unchanged. Resetting the account as root also leaves the keyring unchanged.
