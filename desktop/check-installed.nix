@@ -18,6 +18,10 @@ in
 assert config.networking.hostName == "test-handheld";
 assert config.boot.initrd.luks.devices.hb-root.device == "/dev/disk/by-uuid/${luksUUID}";
 assert config.fileSystems."/".device == "/dev/mapper/hb-root";
+assert config.boot.plymouth.enable && config.boot.plymouth.theme == "omarchy";
+assert lib.elem "plymouth.ignore-serial-consoles" config.boot.kernelParams;
+assert lib.hasInfix "DeviceScale=1" config.boot.plymouth.extraConfig;
+assert !hackberry.config.boot.plymouth.enable;
 assert config.fileSystems."/boot/firmware".device == "/dev/disk/by-uuid/${firmwareUUID}";
 assert !(lib.elem "noauto" config.fileSystems."/boot/firmware".options);
 assert config.boot.kernelPackages.kernel.drvPath == hackberry.config.boot.kernelPackages.kernel.drvPath;

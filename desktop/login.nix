@@ -31,6 +31,15 @@ in
     --replace-fail Commons.Color.splashBackground Commons.Color.background \
     --replace-fail Commons.Color.splashForeground Commons.Color.foreground
 
+  # The boot screen appears before the disk with the user's theme is open.
+  # Bake the same two colors into its artwork.
+  boot="$out/share/plymouth/themes/omarchy"
+  tint() {
+    ${pkgs.imagemagick}/bin/mogrify -define png:format=png32 -fill "$1" -colorize 100 "''${@:2}"
+  }
+  tint '#7aa2f7' "$boot"/{logo,progress_bar,frame-*}.png
+  tint '#a9b1d6' "$boot"/{lock,bullet}.png
+
   # Switching VTs can leave the exclusive layer without a keyboard. Remap
   # the surface on return so Hyprland gives it a fresh keyboard focus.
   # Linux notifies watchers of tty0/active on a foreground VT change.
