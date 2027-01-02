@@ -1,25 +1,26 @@
 # Omarchy on CM5 handhelds
 
-Choose the image matching your handheld. Both are experimental and use separate boot and root labels.
+Choose the image matching your handheld. These are experimental builds. The two uConsole images share their disk labels, so connect only one at a time.
 
 - **[Hackberry Pi CM5 Q20](../modules/hardware/hackberry-cm5/)** uses the stock Pi kernel, a 720×720 touch display and Bluetooth audio. Hover just left of the clock to reveal inactive indicators. Click the coffee cup to toggle Stay Awake. Open Display between Network and Power or press **Super+Ctrl+D**. Use the physical brightness button on the Q20. Use the [Q20 settings](hackberry/) for display and keyboard changes.
-- **[uConsole CM5 Lite with the HackerGadgets AIO V2](../modules/hardware/uconsole-cm5/)** adds the rotated panel, analog audio and accessory controls. The original AIO has different wiring. For other boards, start with the [console image or carrier module](../modules/hardware/uconsole-cm5/) and leave the V2 outputs disabled.
+- **[uConsole CM5 Lite](../modules/hardware/uconsole-cm5/)** uses `uconsole-cm5-stock` for the rotated panel, built-in keyboard and analog audio. The hostname is also `uconsole-cm5-stock`, so a rebuild by hostname keeps the stock configuration. Choose this image when the expansion bay is empty or you are unsure which board you have.
+- **[uConsole with HackerGadgets AIO V2](../modules/hardware/uconsole-cm5/aio-v2/)** keeps the existing `uconsole-cm5` target. It adds the external RTC and four power switches. Only use it with V2. The original AIO has different wiring.
 
-[Nixarchy](https://github.com/olafkfreund/nixarchy/releases/tag/v4.6.1-3) packages Omarchy 4.6.1 for NixOS. The session uses Omarchy's Quickshell menu, app grid, bar, theme picker and lock screen. [omarchy.nix](omarchy.nix) selects the session and applications. [handheld.nix](handheld.nix) shares the login fixes, graphics choices, terminal and initial theme. [uconsole.nix](uconsole.nix) adds the board menu and widget only to the uConsole image. Neither the appliance flake nor the console images import this desktop.
+[Nixarchy](https://github.com/olafkfreund/nixarchy/releases/tag/v4.6.1-3) packages Omarchy 4.6.1 for NixOS. The session uses Omarchy's Quickshell menu, app grid, bar, theme picker and lock screen. [omarchy.nix](omarchy.nix) selects the session and applications. [handheld.nix](handheld.nix) shares the login fixes, graphics choices, terminal and initial theme. [uconsole.nix](uconsole.nix) adds the accessory controls when AIO V2 is enabled. Neither the appliance flake nor the console images import this desktop.
 
 ## Build and sign in
 
 Run from the repository root with a recent Nix with flakes enabled and an `aarch64-linux` builder. Keep the parent checkout available because the desktop flake imports it by relative path.
 
 ```sh
-device=hackberry-cm5  # or uconsole-cm5
+device=hackberry-cm5  # or uconsole-cm5-stock, or uconsole-cm5 for AIO V2
 nix flake check ./desktop --all-systems --no-build --accept-flake-config --no-update-lock-file
 nix build --no-link --accept-flake-config --no-update-lock-file ./desktop#checks.aarch64-linux.$device
 nix build --accept-flake-config --no-update-lock-file ./desktop#packages.aarch64-linux.$device
 zstd -d result/sd-image/nixos-$device-omarchy.img.zst -o "$device.img"
 ```
 
-1. Write `hackberry-cm5.img` or `uconsole-cm5.img` from the command above to a spare card with room to expand. Use the desktop image when following the [Hackberry](../modules/hardware/hackberry-cm5/) or [uConsole](../modules/hardware/uconsole-cm5/#build-and-try-the-image) instructions for flashing, antenna selection and boot order. A bootable NVMe drive may take priority. A one-time SD boot leaves that preference intact.
+1. Write the resulting `$device.img` to a spare card with room to expand. Use the desktop image when following the [Hackberry](../modules/hardware/hackberry-cm5/) or [uConsole](../modules/hardware/uconsole-cm5/#build-and-try-the-image) instructions for flashing, antenna selection and boot order. A bootable NVMe drive may take priority. A one-time SD boot leaves that preference intact.
 2. Set a password for `nixos` at the first console prompt. Enter that password again at the graphical login on tty1. The card ships without a Wi-Fi profile or SSH key. Join Wi-Fi in the network menu or with `nmtui`. SSH is key-only and waits for an authorized key.
 3. For a text login, use **Ctrl+Alt+F2**. Return with **Ctrl+Alt+F1**. On the uConsole desktop use **right Alt** and the Fn layer for the function keys. Keep a USB keyboard available for rescue shortcuts if a built-in layout lacks those keys. The desktop remapping does not apply to the greeter or text consoles. Leaving the greeter clears any partly typed password.
 
@@ -90,7 +91,7 @@ On both built-in keyboards **left Alt acts as Super** in the desktop. External k
 | Super+Alt+Space | Browse apps |
 | Super+K | Show shortcuts |
 | Super+H | [Keyboard guide](../pkgs/omarchy-keyboard-guide/) on Hackberry |
-| Super+U | Open **uConsole Accessories** (uConsole only) |
+| Super+U | Open **uConsole Accessories** (AIO V2 only) |
 | Super+Enter | Open Foot |
 | Super+Shift+B / F / N | Chromium / Folio / Neovim |
 | Super+Shift+Q / W / T | Omacalc / Omawrite / btop |
@@ -111,15 +112,17 @@ nix build --accept-flake-config --no-update-lock-file --out-link result-spacefn 
 
 In this profile, holding Space and tapping its left or right neighbor sends F13 or F14. Only the built-in Q20 gets the corresponding previous/next workspace actions. The keyboard itself supplies Space+W/A/S/D for arrows and Space+Q/E for Home/End. Rebuild an installed SpaceFN host with `./desktop#hackberry-cm5-spacefn` to retain these bindings. Neither profile writes to the keyboard.
 
-### uConsole accessories
+### uConsole accessories on AIO V2
 
 Click the **radio tower** in the bar, use **Super+U** or choose **Trigger → Hardware → uConsole Accessories**. Right-click the widget or press **I** in the popover to [change its icon](../pkgs/omarchy-uconsole-accessories/#choose-an-icon). Arrow keys or J/K move between switches. Space toggles the selected output. Turning off USB asks for confirmation because it can disconnect the internal Wi-Fi adapter. USB starts off. The external RTC is independent of the switches.
 
 The [Omarchy widget](../pkgs/omarchy-uconsole-accessories/) uses the [same Linux controls](../modules/hardware/uconsole-cm5/aio-v2/) as the CLI and the optional GTK app. To keep the standalone app as well, set `programs.uconsole-aio-panel.enable = true;` in your host configuration. The console image still includes it by default.
 
-### Upgrading an existing uConsole desktop
+### Upgrading an existing AIO V2 desktop
 
 Home Manager installs the plugin, and fresh homes get its bar entry and shortcut. For an existing home, enable it in **Setup → Plugins** or run `omarchy plugin enable uconsole.accessories --section right`. In `~/.config/hypr/bindings.lua`, replace the old Super+U line with [the current binding](bindings.lua). Remove the old app's dock pin if you no longer install it. Any later changes to the bar layout remain yours.
+
+If you remove the board, disable the widget and remove that binding before switching to `uconsole-cm5-stock`. Reboot to load the stock device tree. Rebuilding preserves your editable bar and shortcut files.
 
 ### Login theme
 

@@ -27,7 +27,7 @@ The [experimental Hackberry image and standalone carrier module](modules/hardwar
 
 The [experimental uConsole image and reusable hardware module](modules/hardware/uconsole-cm5/) are separate from the appliances. The image boots to a local console and prompts for a password on first use. It needs no fleet key. The first CM5 Lite hardware tests confirmed SD boot, built-in Wi-Fi and key-based SSH.
 
-For a CM5 Lite with the HackerGadgets AIO V2, the [optional Omarchy image](desktop/) adds a graphical login, Hyprland, the Omarchy shell and a menu for the board's power controls. A second console stays available for recovery.
+The [optional Omarchy desktop](desktop/) adds graphical login, Hyprland and the Omarchy shell. Use `uconsole-cm5-stock` for a standard CM5 Lite. The existing `uconsole-cm5` desktop target is for the HackerGadgets AIO V2 and includes its power controls. Both keep a second console for recovery.
 
 ## 📦 What each role does
 

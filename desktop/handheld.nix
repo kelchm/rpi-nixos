@@ -1,6 +1,7 @@
-{ name, panel, keyboard, shell, window, wideWindow, extraSetup }:
+{ name, panel, keyboard, shell, shellArgs ? [ ], window, wideWindow, extraSetup }:
 { config, lib, pkgs, handheldUser, nixarchy, ... }:
 let
+  stock = name == "uconsole" && !config.hardware.uconsole.aioV2.enable;
   keys = config.programs.handheldKeys;
   guideBindings = pkgs.writeText "keyboard-guide.lua" (lib.optionalString (keys.shortcut != null) ''
 
@@ -72,7 +73,7 @@ let
       cat ${panel} >> "$root/config/hypr/monitors.lua"
       cat ${keyboard} >> "$root/config/hypr/input.lua"
       ${extraSetup}
-      ${pkgs.jq}/bin/jq -f ${shell} "$root/config/omarchy/shell.json" > shell.json
+      ${pkgs.jq}/bin/jq ${lib.escapeShellArgs (shellArgs ++ [ "-f" "${shell}" ])} "$root/config/omarchy/shell.json" > shell.json
       ${lib.optionalString keys.enable ''
         # Load before the editable hypr.bindings module on every session.
         cp ${guideBindings} "$root/default/hypr/handheld-keys.lua"
@@ -96,8 +97,11 @@ in
 {
   imports = [ ./keyboard-guide.nix ];
 
+  # Without an explicit attribute, nixos-rebuild selects by hostname. Never
+  # let a stock desktop resolve to the existing uconsole-cm5 AIO V2 target.
+  networking.hostName = lib.mkIf stock (lib.mkOverride 90 "uconsole-cm5-stock");
   # The host forces the console image name at priority 50.
-  image.baseName = lib.mkOverride 40 "nixos-${name}-cm5-omarchy";
+  image.baseName = lib.mkOverride 40 "nixos-${name}-cm5${lib.optionalString stock "-stock"}-omarchy";
   # An installed root already has an account and a partition layout. The
   # removable card's password prompt would contend with SDDM for tty1.
   sdImage.expandOnBoot = lib.mkIf config.programs.handheldLogin.enable false;
