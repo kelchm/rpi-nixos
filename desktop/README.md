@@ -37,6 +37,31 @@ Profiles without a default collection select **Login** for apps. An existing def
 
 The SDDM fallback uses Nixarchy's theme. The card's greetd-specific fixes for focus, VT switching and panel orientation do not apply to SDDM. Check the fallback screen and keyboard on the target hardware before relying on it, especially on the rotated uConsole panel.
 
+### Installed Hackberry configuration
+
+Use `lib.mkHackberryInstall` from the desktop flake to build a system for an already partitioned CM5 Q20. The example below assumes a checkout named `source` beside the local flake. Replace the example account and both filesystem identifiers. Use the UUID of the **outer LUKS2 container** and the volume ID of the **FAT32 firmware partition**. The filesystem inside the encrypted mapping must be ext4.
+
+```nix
+{
+  inputs.desktop.url = "path:./source/desktop";
+  outputs = { desktop, ... }: {
+    nixosConfigurations.hackberry-cm5 = desktop.lib.mkHackberryInstall {
+      user = "operator";
+      luksUUID = "aaaa1111-bbbb-2222-cccc-3333dddd4444";
+      firmwareUUID = "DEAD-BEEF";
+      spaceFN = true;
+      modules = [ ./nixarchy-apps.nix ];
+    };
+  };
+}
+```
+
+Store that flake and its lock file under `~/nixos` for the installed user. Start `nixarchy-apps.nix` with `{ ... }: { }` so **Install → Apply changes** has an imported module to replace. Use `spaceFN = true` only with the matching Q20 layout. Additional NixOS modules can go in the same list.
+
+Build `nixosConfigurations.hackberry-cm5.config.system.build.toplevel` from the local flake. The installed system reuses the card's kernel and generation loader. It mounts the FAT partition at `/boot/firmware` and expects the decrypted root at `/dev/mapper/hb-root`. Build the system closure for `nixos-install --system`. Writing an SD image cannot create this layout.
+
+The installer must provision the account password, networking and any SSH public keys separately. The account starts locked and the SD first-boot password prompt is disabled. Keep an independently bootable rescue card. Verify a keyboard prompt in the initrd and test the firmware boot path before relying on remote access.
+
 ### Changing the password
 
 Use **Update → Password** in the desktop or run `omarchy-drive-password --login` as the desktop owner. Keep the old password until a reboot confirms that your apps can still use their saved data. Running `passwd` alone leaves the disk unchanged. Resetting the account as root also leaves the keyring unchanged.

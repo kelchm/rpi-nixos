@@ -1,12 +1,12 @@
-{ config, lib, pkgs, nixarchy, ... }:
+{ config, lib, pkgs, handheldUser, nixarchy, ... }:
 {
   imports = [ nixarchy.nixosModules.nixarchy ./encrypted-login.nix ];
 
   programs.nixarchy = {
     enable = true;
-    user = "nixos";
+    user = handheldUser;
     displayManagerBackend = lib.mkDefault "greetd";
-    greeterThemeUser = "nixos";
+    greeterThemeUser = handheldUser;
     preinstalls = false;
     apps.omacalc.enable = true;
     apps.omawrite.enable = true;
@@ -22,7 +22,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    users.nixos = {
+    users.${handheldUser} = {
       imports = [ nixarchy.homeManagerModules.nixarchy ];
       home.stateVersion = "26.11";
       programs.nixarchy = {
@@ -52,7 +52,7 @@
   # compositor can't start, and wait for the card's local password setup.
   systemd.targets.getty.wants = [ "getty@tty2.service" ];
   systemd.services.greetd = lib.mkIf config.services.greetd.enable {
-    after = [ "home-manager-nixos.service" ];
+    after = [ "home-manager-${handheldUser}.service" ];
   };
   services.displayManager.autoLogin.enable = lib.mkDefault false;
   services.upower.enable = true;
