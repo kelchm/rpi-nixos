@@ -155,16 +155,17 @@ def build(board, mapping, devices=None, binds=None):
 
 
 def main():
-    board = read(HERE / "board.json")
-    if sys.argv[1:] == ["--check"]:
-        build(board, read(HERE / "layout.json"))
-        return
     user = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "handheld-keys"
+    # A standalone installation has no packaged preset. Look up each file
+    # independently so a local Vial export can also reuse an installed board.
+    board_path = user / "board.json"
+    board = read(board_path if board_path.is_file() else HERE / "board.json")
     local = user / "layout.vil"
-    if (user / "board.json").is_file():
-        board = read(user / "board.json")
     path = local if local.is_file() else HERE / "layout.json"
     mapping = read(path)
+    if sys.argv[1:] == ["--check"]:
+        build(board, mapping)
+        return
     data = build(board, mapping, hypr("devices"), hypr("binds"))
     data["source"] = "Local Vial" if path == local else mapping.get("profile", "Preset")
     print(json.dumps(data))
@@ -173,5 +174,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except FileNotFoundError:
+        print("Add board.json and layout.vil to your handheld-keys configuration directory.", file=sys.stderr)
+        sys.exit(2)
     except (KeyError, IndexError, OSError, TypeError, ValueError, AttributeError):
         sys.exit("Check board.json and the Vial layout matrix.")

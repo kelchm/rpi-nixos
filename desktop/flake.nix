@@ -26,6 +26,7 @@
   outputs = { self, base, nixarchy, ... }:
     let
       inherit (base.inputs) nixpkgs nixos-raspberrypi;
+      keyboardGuide = system: nixpkgs.legacyPackages.${system}.callPackage ../pkgs/omarchy-keyboard-guide { };
       boards = {
         hackberry-cm5 = ./hackberry;
         uconsole-cm5 = ./uconsole.nix;
@@ -69,7 +70,9 @@
       nixosConfigurations.hackberry-cm5-spacefn = spacefn;
       nixosConfigurations.uconsole-cm5 = uconsoleAio;
       nixosConfigurations.uconsole-cm5-stock = uconsole;
+      packages.x86_64-linux.omarchy-keyboard-guide = keyboardGuide "x86_64-linux";
       packages.aarch64-linux = {
+        omarchy-keyboard-guide = keyboardGuide "aarch64-linux";
         hackberry-cm5 = hackberry.config.system.build.sdImage;
         hackberry-cm5-system = hackberry.config.system.build.toplevel;
         uconsole-cm5 = uconsoleAio.config.system.build.sdImage;
@@ -94,9 +97,14 @@
         keyboard-guide =
           let
             plugin = host: host.config.home-manager.users.nixos.programs.nixarchy.plugins."handheld.keys".src;
-          in hackberry.pkgs.runCommand "check-keyboard-guide" { } ''
+            standalone = self.packages.aarch64-linux.omarchy-keyboard-guide;
+          in hackberry.pkgs.runCommand "check-keyboard-guide" {
+            nativeBuildInputs = [ hackberry.pkgs.jq hackberry.pkgs.python3 ];
+          } ''
+            bash ${nixarchy.inputs.omarchy}/bin/omarchy-plugin-validate ${standalone}
+            bash ${./test-guide-install.sh} ${nixarchy.inputs.omarchy} ${../pkgs/omarchy-keyboard-guide} ${standalone}
             ${hackberry.pkgs.python3}/bin/python3 -I ${./test-keyboard-guide.py} \
-              ${plugin hackberry} ${plugin spacefn}
+              ${plugin hackberry} ${plugin spacefn} ${standalone}
             touch "$out"
           '';
         uconsole-accessories = uconsole.pkgs.runCommand "check-uconsole-accessories" {

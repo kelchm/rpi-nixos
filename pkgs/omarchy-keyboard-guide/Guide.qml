@@ -53,6 +53,13 @@ Item {
       if (code === 0) {
         try { root.guide = JSON.parse(output.text); return } catch (_) {}
       }
+      if (code === 2) {
+        const config = Quickshell.env("XDG_CONFIG_HOME")
+        const base = !config || config === Quickshell.env("HOME") + "/.config" ? "~/.config" : config
+        root.error = "Save board.json and your Vial export (layout.vil) in\n"
+          + base + "/handheld-keys, then reopen the guide."
+        return
+      }
       root.error = "Cannot load the keyboard. Check board.json and layout.vil."
     }
   }
@@ -81,8 +88,12 @@ Item {
     BorderSurface {
       id: card
       anchors.centerIn: parent
-      width: Math.min(Style.space(800), panel.width - 2 * Style.gapsOut)
-      height: Math.min(Style.space(528), panel.height - 2 * Style.gapsOut)
+      // Keep the full shortcut sheet for the five-row Q20. A small pad
+      // or setup message needs only enough room for its own contents.
+      readonly property bool compact: (root.activePage?.rows.length ?? 0) < 5
+      width: Math.min(Style.space(root.error ? 500 : 800), panel.width - 2 * Style.gapsOut)
+      height: Math.min(Style.space(528), panel.height - 2 * Style.gapsOut,
+                       compact ? stack.implicitHeight + 2 * padding : Infinity)
       radius: Style.cornerRadius
       color: Commons.Color.menu.background
       borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
@@ -126,7 +137,7 @@ Item {
               width: parent.width * 0.48
               opacity: 0.75
               horizontalAlignment: Text.AlignRight
-              text: !root.guide ? "" : root.guide.source + (root.guide.desktop ? "  ·  Desktop" : "  ·  Firmware")
+              text: !root.guide ? "Esc close" : root.guide.source + (root.guide.desktop ? "  ·  Desktop" : "  ·  Firmware")
             }
           }
           Flow {

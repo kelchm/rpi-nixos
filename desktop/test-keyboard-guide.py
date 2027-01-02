@@ -1,10 +1,12 @@
-"""Run against both packaged guide directories with Python 3."""
+"""Exercise the Q20 presets and the standalone Omarchy plugin."""
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
+import tempfile
 
-stock, spacefn = map(Path, sys.argv[1:])
+stock, spacefn, standalone = map(Path, sys.argv[1:])
 build = runpy.run_path(str(stock / "guide.py"))["build"]
 board = json.loads((stock / "board.json").read_text())
 layout = json.loads((stock / "layout.json").read_text())
@@ -46,3 +48,31 @@ for width in (-1, 0, "2", False):
     except ValueError:
         continue
     raise AssertionError("Invalid width accepted")
+
+# A standalone plugin has no preset. Check local file precedence without
+# assuming a live compositor or reading the tester's home directory.
+assert {p.name for p in standalone.iterdir()} == {"manifest.json", "Guide.qml", "GuideButton.qml", "guide.py"}
+with tempfile.TemporaryDirectory() as home:
+    config = Path(home) / "local config"
+    user = config / "handheld-keys"
+    user.mkdir(parents=True)
+    env = {"HOME": home, "XDG_CONFIG_HOME": str(config), "PATH": home}
+
+    def run(plugin, *args, status=0):
+        result = subprocess.run([sys.executable, "-I", plugin / "guide.py", *args],
+                                env=env, capture_output=True, text=True)
+        assert result.returncode == status, result.stderr
+        return result.stdout
+
+    run(standalone, "--check", status=2)
+    (user / "layout.vil").write_text(json.dumps(personal))
+    assert json.loads(run(stock))["source"] == "Local Vial"
+    run(standalone, status=2)
+    (user / "board.json").write_text(json.dumps(tiny))
+    (user / "layout.vil").write_text(json.dumps(dict(custom, macro=["private macro"])))
+    run(standalone, "--check")
+    result = run(standalone)
+    assert "private macro" not in result and json.loads(result)["tabs"] == other
+    assert run(stock) == result
+    (user / "layout.vil").write_text("invalid")
+    run(stock, "--check", status=1)

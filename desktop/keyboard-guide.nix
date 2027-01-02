@@ -2,18 +2,20 @@
 let
   cfg = config.programs.handheldKeys;
   inherit (lib) mkOption types;
-  plugin = pkgs.runCommand "omarchy-keyboard-guide" { nativeBuildInputs = [ pkgs.jq ]; } ''
-    mkdir "$out"
-    cp ${../pkgs/omarchy-keyboard-guide}/{Guide.qml,GuideButton.qml,guide.py,manifest.json} "$out/"
-    cp ${cfg.board} "$out/board.json"
-    jq '{layout, tap_dance} + (if .names then {names} else {} end) + {profile: (.profile // "Preset")}' ${cfg.layout} > "$out/layout.json"
-    ${pkgs.python3}/bin/python3 -I "$out/guide.py" --check
-  '';
+  plugin = pkgs.callPackage ../pkgs/omarchy-keyboard-guide { inherit (cfg) board layout; };
 in {
   options.programs.handheldKeys = {
     enable = lib.mkEnableOption "the Omarchy keyboard guide";
-    board = mkOption { type = types.path; description = "Physical keyboard rows and layer names (JSON)."; };
-    layout = mkOption { type = types.path; description = "Public reference layout in Vial export format."; };
+    board = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = "Public physical key positions (JSON), or null to use the user's board.json.";
+    };
+    layout = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = "Public reference layout in Vial format, or null to use the user's layout.vil.";
+    };
     bindings = mkOption {
       type = types.lines;
       default = "";
