@@ -1,11 +1,10 @@
-{ config, lib, handheldUser, ... }:
+{ config, lib, ... }:
 let
-  aio = config.hardware.uconsole.aioV2.enable;
+  aio = config.hardware.uconsole.aioV2.enable or false;
 in
 {
   imports = [
     (import ./handheld.nix {
-      name = "uconsole";
       panel = ./panel.lua;
       keyboard = ./keyboard.lua;
       shell = ./shell.jq;
@@ -26,7 +25,7 @@ in
     when = "command -v uconsole-aio";
   };
 
-  home-manager.users.${handheldUser} = lib.mkIf aio {
+  home-manager.users.${config.programs.nixarchy.user} = lib.mkIf aio {
     programs.nixarchy.plugins."uconsole.accessories".src = builtins.path {
       path = ../pkgs/omarchy-uconsole-accessories;
       filter = path: _: baseNameOf path != "README.md";

@@ -26,15 +26,25 @@
   outputs = { self, base, nixarchy, ... }:
     let
       inherit (base.inputs) nixpkgs nixos-raspberrypi;
-      mkHandheld = handheldUser: modules: nixos-raspberrypi.lib.nixosSystem {
+      boards = {
+        hackberry-cm5 = ./hackberry;
+        uconsole-cm5 = ./uconsole.nix;
+      };
+      # Preserve package precedence on existing cards and installed hosts.
+      session = board: hostModules:
+        [ (import ./omarchy.nix nixarchy) ] ++ hostModules ++ [ board ];
+      mkHandheld = name: handheldUser: modules: nixos-raspberrypi.lib.nixosSystem {
         inherit nixpkgs;
         trustCaches = false;
-        specialArgs = { inherit nixarchy handheldUser; };
-        modules = [ ./omarchy.nix ] ++ modules;
+        specialArgs = { inherit handheldUser; };
+        modules = session boards."${name}-cm5" [
+          (base.outPath + "/hosts/${name}-cm5")
+          (import ./image.nix name)
+        ] ++ modules;
       };
-      hackberry = mkHandheld "nixos" [ (base.outPath + "/hosts/hackberry-cm5") ./hackberry ];
+      hackberry = mkHandheld "hackberry" "nixos" [ ];
       spacefn = hackberry.extendModules { modules = [ ./hackberry/spacefn.nix ]; };
-      uconsole = mkHandheld "nixos" [ (base.outPath + "/hosts/uconsole-cm5") ./uconsole.nix ];
+      uconsole = mkHandheld "uconsole" "nixos" [ ];
       # Existing uconsole-cm5 cards have the AIO V2. Keep that rebuild target.
       uconsoleAio = uconsole.extendModules {
         modules = [
@@ -43,13 +53,13 @@
         ];
       };
     in {
+      nixosModules = builtins.mapAttrs (_: board: { imports = session board [ ]; }) boards;
+
       lib.mkHackberryInstall = { user, luksUUID, firmwareUUID, spaceFN ? false, suspendPreview ? false, modules ? [ ] }:
         assert builtins.match "[a-z_][a-z0-9_-]*" user != null && user != "root";
         assert builtins.match "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}" luksUUID != null;
         assert builtins.match "[A-F0-9]{4}-[A-F0-9]{4}" firmwareUUID != null;
-        mkHandheld user ([
-          (base.outPath + "/hosts/hackberry-cm5")
-          ./hackberry
+        mkHandheld "hackberry" user ([
           (import ./installed.nix { inherit luksUUID firmwareUUID; })
         ] ++ nixpkgs.lib.optional spaceFN ./hackberry/spacefn.nix
           ++ nixpkgs.lib.optional suspendPreview ./hackberry/suspend.nix
@@ -68,6 +78,9 @@
         uconsole-cm5-stock-system = uconsole.config.system.build.toplevel;
       };
       checks.aarch64-linux = {
+        uconsole-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "uconsole"; };
+        uconsole-aio-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "uconsole"; aio = true; };
+        hackberry-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "hackberry"; };
         hackberry-cm5-spacefn = import ./check.nix { inherit base; host = spacefn; name = "hackberry"; };
         hackberry-cm5 = import ./check.nix { inherit base; host = hackberry; name = "hackberry"; };
         uconsole-cm5 = import ./check.nix { inherit base; host = uconsoleAio; name = "uconsole"; aio = true; };

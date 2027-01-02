@@ -1,4 +1,4 @@
-{ config, lib, pkgs, handheldUser, ... }:
+{ config, lib, pkgs, ... }:
 let
   cfg = config.programs.handheldKeys;
   inherit (lib) mkOption types;
@@ -28,7 +28,7 @@ in {
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ pkgs.python3 ];
-    home-manager.users.${handheldUser}.programs.nixarchy.plugins."handheld.keys".src = plugin;
+    home-manager.users.${config.programs.nixarchy.user}.programs.nixarchy.plugins."handheld.keys".src = plugin;
     programs.nixarchy.menu.extraEntries."trigger.hardware.keyboard-guide" = {
       icon = "󰌌";
       label = "Keyboard guide";
