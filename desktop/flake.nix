@@ -78,6 +78,7 @@
         uconsole-cm5-stock-system = uconsole.config.system.build.toplevel;
       };
       checks.aarch64-linux = {
+        platform = import ./check-platform.nix { inherit base; inherit (hackberry) pkgs; };
         uconsole-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "uconsole"; };
         uconsole-aio-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "uconsole"; aio = true; };
         hackberry-consumer = import ./check-consumer.nix { inherit base; desktop = self; name = "hackberry"; };
